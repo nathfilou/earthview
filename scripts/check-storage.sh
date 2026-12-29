@@ -2,10 +2,10 @@
 set -euo pipefail
 
 ROOT="${1:-/opt/earthview-data}"
-LIMIT_BYTES=16106127360
-WARN_BYTES=12884901888
-BLOCK_BYTES=14495514624
-MIN_FREE_BYTES=5368709120
+LIMIT_BYTES=15000000000
+WARN_BYTES=12000000000
+BLOCK_BYTES=13500000000
+MIN_FREE_BYTES=5000000000
 
 human() {
   awk -v n="$1" 'BEGIN {
@@ -38,12 +38,12 @@ for category in raw processed terrain imagery tiles cache tmp metadata; do
 done
 
 if (( FREE_BYTES < MIN_FREE_BYTES )); then
-  echo "ERREUR : moins de 5 GiB libres sur le volume. Bloquer les imports."
+  echo "ERREUR : moins de 5 GB libres sur le volume. Bloquer les imports."
   exit 3
 fi
 
 if (( USED_BYTES >= LIMIT_BYTES )); then
-  echo "ERREUR : plafond EarthView de 15 GiB atteint. Bloquer tout import."
+  echo "ERREUR : plafond EarthView de 15 GB atteint. Bloquer tout import."
   exit 3
 elif (( USED_BYTES >= BLOCK_BYTES )); then
   echo "BLOQUÉ : EarthView a atteint 90 % de son plafond. Aucun nouvel import."

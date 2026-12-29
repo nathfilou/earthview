@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -59,6 +60,32 @@ function buildingHeight(properties) {
   return 6;
 }
 
+
+function materialKind(value, fallback) {
+  const material = String(value || "").toLowerCase();
+  if (material.includes("brique") || material.includes("terre cuite")) return "brick";
+  if (material.includes("pierre") || material.includes("moellon")) return "stone";
+  if (material.includes("bois")) return "timber";
+  if (material.includes("béton") || material.includes("beton")) return "concrete";
+  if (material.includes("ardoise") || material.includes("schiste")) return "slate";
+  if (material.includes("tuile") || material.includes("terre-cuite")) return "tile";
+  if (material.includes("métal") || material.includes("metal") || material.includes("zinc")) return "metal";
+  if (material.includes("enduit") || material.includes("crépi") || material.includes("crepi")) return "plaster";
+  return fallback;
+}
+
+function buildingMaterialKinds(properties) {
+  const wallValue = properties.materiaux_des_murs ?? properties.MATERIAUX_DES_MURS ?? properties.materiaux_murs;
+  const roofValue = properties.materiaux_de_la_toiture ?? properties.MATERIAUX_DE_LA_TOITURE ?? properties.materiaux_toiture;
+  const usage = String(properties.usage_1 ?? properties.USAGE_1 ?? "").toLowerCase();
+  const wallFallback = usage.includes("industri") ? "concrete" : usage.includes("agricol") ? "stone" : "plaster";
+  const roofFallback = usage.includes("industri") ? "metal" : "tile";
+  return {
+    wall: materialKind(wallValue, wallFallback),
+    roof: materialKind(roofValue, roofFallback)
+  };
+}
+
 function buildingColor(properties) {
   const usage = String(properties.usage_1 ?? properties.USAGE_1 ?? properties.nature ?? properties.NATURE ?? "").toLowerCase();
   if (usage.includes("industri") || usage.includes("activité")) return 0x777b79;
@@ -95,7 +122,8 @@ function makeBuildingGeometry(feature, world) {
     geometry.computeVertexNormals();
     geometries.push(geometry);
   }
-  return { geometries, color: buildingColor(properties) };
+  const materials = buildingMaterialKinds(properties);
+  return { geometries, materialKey: materials.wall + "|" + materials.roof, materials };
 }
 
 function roadWidth(properties) {
@@ -160,25 +188,23 @@ function mergeGeometries(geometries) {
 }
 
 function buildScene(features, roads, world) {
-  const group = new THREE.Group(), byColor = new Map();
+  const group = new THREE.Group(), byMaterial = new Map();
   for (const feature of features) {
     const result = makeBuildingGeometry(feature, world);
-    if (!byColor.has(result.color)) byColor.set(result.color, []);
-    byColor.get(result.color).push(...result.geometries);
+    if (!byMaterial.has(result.materialKey)) byMaterial.set(result.materialKey, { geometries: [], materials: result.materials });
+    byMaterial.get(result.materialKey).geometries.push(...result.geometries);
   }
-  for (const [color, geometries] of byColor) {
+  for (const { geometries, materials } of byMaterial.values()) {
     const geometry = mergeGeometries(geometries);
     if (!geometry) continue;
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.92 }));
+    const mesh = new THREE.Mesh(geometry, materials);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
   }
   const roadGeometry = mergeGeometries(roads.map(f => makeRoadGeometry(f, world)).filter(Boolean));
   if (roadGeometry) {
-    const road = new THREE.Mesh(roadGeometry, new THREE.MeshStandardMaterial({
-      color: 0x343a3b, roughness: 1, side: THREE.DoubleSide
-    }));
+    const road = new THREE.Mesh(roadGeometry, getRoadMaterial());
     road.receiveShadow = true;
     group.add(road);
   }

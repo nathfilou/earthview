@@ -52,15 +52,15 @@ function linesOf(geometry) {
 }
 
 function buildingHeight(properties) {
-  const direct = Number(properties.hauteur ?? properties.hauteur_maximale ?? properties.height);
+  const direct = Number(properties.hauteur ?? properties.HAUTEUR ?? properties.hauteur_maximale ?? properties.HAUTEUR_MAXIMALE ?? properties.height);
   if (Number.isFinite(direct) && direct >= 2 && direct <= 100) return direct;
-  const levels = Number(properties.nombre_d_etages ?? properties.nb_etages);
+  const levels = Number(properties.nombre_d_etages ?? properties.NOMBRE_D_ETAGES ?? properties.nb_etages ?? properties.NB_ETAGES);
   if (Number.isFinite(levels) && levels > 0 && levels <= 30) return Math.max(3, levels * 3);
   return 6;
 }
 
 function buildingColor(properties) {
-  const usage = String(properties.usage_1 ?? properties.nature ?? "").toLowerCase();
+  const usage = String(properties.usage_1 ?? properties.USAGE_1 ?? properties.nature ?? properties.NATURE ?? "").toLowerCase();
   if (usage.includes("industri") || usage.includes("activité")) return 0x777b79;
   if (usage.includes("commercial") || usage.includes("service")) return 0x9b8c79;
   if (usage.includes("agricol")) return 0x9b916f;
@@ -99,7 +99,7 @@ function makeBuildingGeometry(feature, world) {
 }
 
 function roadWidth(properties) {
-  const nature = String(properties.nature ?? properties.type_de_route ?? "").toLowerCase();
+  const nature = String(properties.nature ?? properties.NATURE ?? properties.type_de_route ?? properties.TYPE_DE_ROUTE ?? "").toLowerCase();
   if (nature.includes("autoroute") || nature.includes("quasi")) return 9;
   if (nature.includes("nationale") || nature.includes("départementale")) return 7;
   if (nature.includes("chemin") || nature.includes("piste")) return 2.2;

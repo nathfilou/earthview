@@ -256,5 +256,25 @@ export function createWorld(scene) {
     }
     return true;
   }
-  return { sun, ambient, heightAt, update, isAreaReady, get baseAltitude() { return baseAltitude; } };
+  function dispose() {
+    queue.length = 0;
+    for (const chunk of chunks.values()) {
+      if (chunk.mesh) {
+        scene.remove(chunk.mesh);
+        chunk.mesh.geometry.dispose();
+        chunk.mesh.material.dispose();
+      }
+      if (chunk.texture) chunk.texture.dispose();
+    }
+    chunks.clear();
+    if (fallback) {
+      scene.remove(fallback);
+      fallback.geometry.dispose();
+      fallback.material.dispose();
+      fallback = null;
+    }
+    scene.remove(sun, ambient);
+    updateTerrainStatus();
+  }
+  return { sun, ambient, heightAt, update, isAreaReady, dispose, get baseAltitude() { return baseAltitude; } };
 }

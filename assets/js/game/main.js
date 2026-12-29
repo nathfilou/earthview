@@ -56,9 +56,9 @@ function updateEnvironment() {
   const daylight=THREE.MathUtils.clamp((up+0.12)/0.82,0,1);world.sun.intensity=0.08+daylight*2.15;world.ambient.intensity=0.24+daylight*.78;
   const moonVector=sunVector.clone().multiplyScalar(-1);moonDisc.position.copy(moonVector).multiplyScalar(690);
   const phase=((now.getTime()/86400000-10957.5)/29.530588%1+1)%1;moonDisc.visible=moonVector.y>-.04;moonDisc.scale.setScalar(phase<.08||phase>.92?.35:phase<.22||phase>.78?.72:1);
-  moonLight.position.copy(moonVector).multiplyScalar(160);moonLight.intensity=moonDisc.visible?.015+.055*(1-Math.abs(phase-.5)*2):0;
+  moonLight.position.copy(moonVector).multiplyScalar(160);moonLight.intensity=moonDisc.visible ? 0.015+0.055*(1-Math.abs(phase-.5)*2) : 0;
   const sky=new THREE.Color().setHSL(.57,.34,.025+daylight*.48);scene.background.copy(sky);scene.fog.color.copy(sky);
-  cloudDome.position.copy(player.position);cloudTexture.offset.x=(now.getTime()/1000000)%1;
+  cloudDome.position.copy(player.position);
   $("world-clock").textContent=now.toLocaleTimeString("fr-FR");$("day-phase").textContent=up<-.08?"Nuit":up<.08?"Aube / crépuscule":daylight<.35?"Lumière rasante":"Jour";
 }
 function resize() {
@@ -97,6 +97,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
   player.update(delta, realFeatures.collides);
   weather.update(player.position, delta);
+  cloudTexture.offset.x += delta * 0.0012;
   if ((frame++ % 3) === 0) world.update(player.position);
   if ((frame % 30) === 0) realFeatures.update(player.position);
   renderer.render(scene, camera);

@@ -40,7 +40,7 @@ function loadOrthophoto(tx, tz, state) {
   const lonMax = ANCHOR.lon + (centerX + CHUNK_SIZE / 2) / longitudeScale;
   const latMin = ANCHOR.lat + (centerZ - CHUNK_SIZE / 2) / 111320;
   const latMax = ANCHOR.lat + (centerZ + CHUNK_SIZE / 2) / 111320;
-  const layers = ["HR.ORTHOIMAGERY.ORTHOPHOTOS", "ORTHOIMAGERY.ORTHOPHOTOS"];
+  const layers = ["ORTHOIMAGERY.ORTHOPHOTOS", "HR.ORTHOIMAGERY.ORTHOPHOTOS"];
 
   function requestLayer(index) {
     if (index >= layers.length || chunks.get(tileKey(tx, tz)) !== state || !state.mesh) return;
@@ -48,7 +48,8 @@ function loadOrthophoto(tx, tz, state) {
       SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap",
       LAYERS: layers[index], STYLES: "", CRS: "CRS:84",
       BBOX: [lonMin, latMin, lonMax, latMax].join(","),
-      WIDTH: "1024", HEIGHT: "1024", FORMAT: "image/jpeg"
+      WIDTH: "1024", HEIGHT: "1024", FORMAT: "image/jpeg",
+      BGCOLOR: "0xFFFFFF", TRANSPARENT: "FALSE", EXCEPTIONS: "application/vnd.ogc.se_inimage"
     });
     const texture = new THREE.TextureLoader().load(
       ORTHO_WMS + "?" + params.toString(),
@@ -62,6 +63,8 @@ function loadOrthophoto(tx, tz, state) {
         state.texture = loaded;
         state.mesh.material.map = loaded;
         state.mesh.material.color.set(0xffffff);
+        state.mesh.material.map.colorSpace = THREE.SRGBColorSpace;
+        state.mesh.material.map.anisotropy = 8;
         state.mesh.material.needsUpdate = true;
         state.imagery = "ready";
         updateTerrainStatus();

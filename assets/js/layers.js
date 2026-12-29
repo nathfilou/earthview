@@ -9,18 +9,23 @@ export function addIgnBasemaps(map) {
   const sources = [
     ["ev-ign-plan", base + "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png"],
     ["ev-ign-ortho", base + "&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg"],
-    ["ev-ign-cadastre", base.replace("&STYLE=normal", "&STYLE=PCI%20vecteur") + "&LAYER=CADASTRALPARCELS.PARCELLAIRE_EXPRESS&FORMAT=image/png"]
+    ["ev-ign-cadastre", base.replace("&STYLE=normal", "&STYLE=PCI%20vecteur") + "&LAYER=CADASTRALPARCELS.PARCELLAIRE_EXPRESS&FORMAT=image/png"],
+    ["ev-ign-slope", base + "&LAYER=ELEVATION.SLOPES&FORMAT=image/png"]
   ];
   for (const [id, tileUrl] of sources) if (!map.getSource(id)) map.addSource(id, { type: "raster", tiles: [tileUrl], tileSize: 256, attribution: "IGN — Géoplateforme" });
   if (!map.getLayer("ev-ign-plan")) map.addLayer({ id: "ev-ign-plan", type: "raster", source: "ev-ign-plan", layout: { visibility: "none" } });
   if (!map.getLayer("ev-ign-ortho")) map.addLayer({ id: "ev-ign-ortho", type: "raster", source: "ev-ign-ortho", layout: { visibility: "none" } });
   if (!map.getLayer("ev-ign-cadastre")) map.addLayer({ id: "ev-ign-cadastre", type: "raster", source: "ev-ign-cadastre", layout: { visibility: "none" }, paint: { "raster-opacity": 0.72 } });
+  if (!map.getLayer("ev-ign-slope")) map.addLayer({ id: "ev-ign-slope", type: "raster", source: "ev-ign-slope", layout: { visibility: "none" }, paint: { "raster-opacity": 0.58 } });
 }
 export function setBasemap(map, mode) {
   for (const [id, visible] of [["ev-ign-plan", mode === "plan"], ["ev-ign-ortho", mode === "ortho"]]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
 }
 export function setCadastre(map, enabled) {
   if (map.getLayer("ev-ign-cadastre")) map.setLayoutProperty("ev-ign-cadastre", "visibility", enabled ? "visible" : "none");
+}
+export function setSlope(map, enabled) {
+  if (map.getLayer("ev-ign-slope")) map.setLayoutProperty("ev-ign-slope", "visibility", enabled ? "visible" : "none");
 }
 export function addBuildings(map) {
   if (map.getLayer("ev-buildings")) return true;

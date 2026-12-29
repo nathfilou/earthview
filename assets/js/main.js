@@ -4,6 +4,7 @@ import { setTerrain, setBuildings, setRoads, addPilotBoundary, addIgnBasemaps, s
 import { setupControls } from "./controls.js";
 import { setupSearch } from "./search.js";
 import { updateWeather } from "./weather.js";
+import { setupIgnVectorData, updateRgeElevation } from "./ign-data.js";
 const $ = id => document.getElementById(id), status = $("status"), toast = $("toast");
 let toastTimer;
 function notify(message) { toast.textContent = message; toast.classList.add("visible"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("visible"), 3200); }
@@ -28,6 +29,15 @@ async function loadPilotArea(map) {
   $("data-admin").textContent = "API officielle";
   setPlace("Pas-de-Calais (62)", ...CONFIG.home.center);
 }
+let elevationRequest = 0;
+async function refreshElevation(map) {
+  const request = ++elevationRequest;
+  const center = map.getCenter();
+  try {
+    const elevation = await updateRgeElevation(center.lng, center.lat);
+    if (request === elevationRequest && elevation !== null) $("data-elevation").textContent = Math.round(elevation) + " m · RGE ALTI";
+  } catch (error) { if (request === elevationRequest) $("data-elevation").textContent = "Indisponible"; console.warn("EarthView RGE ALTI", error); }
+}
 function setupBasemapControls(map) {
   const buttons = [...document.querySelectorAll("[data-map-style]")];
   const cadastre = $("cadastre-toggle");
@@ -47,14 +57,15 @@ try {
     setRoads(map, $("roads-toggle").checked);
     addIgnBasemaps(map);
     setupBasemapControls(map);
+    setupIgnVectorData(map, message => { const node = $("data-bdtopo"); if (node) node.textContent = message; });
     status.textContent = "Chargement des données du secteur…";
     try { await loadPilotArea(map); status.textContent = "Pas-de-Calais · services connectés"; notify("Limite officielle du Pas-de-Calais chargée."); }
     catch (error) { console.warn("EarthView pilot area", error); status.textContent = "Carte chargée · limite indisponible"; notify("Le contour administratif n'a pas répondu."); }
-    const center = map.getCenter(); updateWeather(center.lat, center.lng);
+    const center = map.getCenter(); updateWeather(center.lat, center.lng); refreshElevation(map);
   });
   map.on("style.load", () => { setTerrain(map, $("terrain-toggle").checked); setBuildings(map, $("buildings-toggle").checked); });
   map.on("error", event => { if (event.error) { console.warn("EarthView", event.error); status.textContent = "Carte chargée · certaines sources sont indisponibles"; } });
-  map.on("moveend", () => { const center = map.getCenter(); setCoords(center.lng, center.lat); updateWeather(center.lat, center.lng); });
+  map.on("moveend", () => { const center = map.getCenter(); setCoords(center.lng, center.lat); updateWeather(center.lat, center.lng); refreshElevation(map); });
   map.on("click", event => {
     const feature = map.queryRenderedFeatures(event.point).find(item => item.layer.type === "fill-extrusion" || item.layer.id.toLowerCase().includes("building"));
     if (!feature) return; const p = feature.properties || {};

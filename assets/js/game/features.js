@@ -72,7 +72,10 @@ async function fetchOsm(bbox, signal) {
     'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking|drinking_water|shelter|telephone|atm|vending_machine)$"](' + box + ');' +
     'node["barrier"~"^(bollard|gate|lift_gate)$"](' + box + ');' +
     'node["man_made"~"^(utility_pole|mast|street_cabinet|water_tower|silo)$"](' + box + ');' +
-    'node["traffic_sign"] ; node["tourism"~"^(information|artwork|attraction)$"] ; node["historic"] ; node["public_transport"="platform"](' + box + ');' +
+    'node["traffic_sign"](' + box + ');' +
+    'node["tourism"~"^(information|artwork|attraction)$"](' + box + ');' +
+    'node["historic"](' + box + ');' +
+    'node["public_transport"="platform"](' + box + ');' +
     ");out center geom;";
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), 18000);

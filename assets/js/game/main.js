@@ -52,7 +52,7 @@ $("start-game").addEventListener("click", () => {
   player.requestPointerLock();
   $("start-game").hidden = true;
 });
-$("game-canvas-wrap").addEventListener("click", () => {
+renderer.domElement.addEventListener("click", () => {
   if (!player.isLocked) player.requestPointerLock();
 });
 document.addEventListener("pointerlockchange", () => {

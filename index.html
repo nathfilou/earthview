@@ -24,7 +24,12 @@
       <label class="toggle-row">Relief 3D<input id="terrain-toggle" type="checkbox" checked><b></b></label>
       <label class="toggle-row">Bâtiments 3D<input id="buildings-toggle" type="checkbox" checked><b></b></label>
       <label class="toggle-row">Routes<input id="roads-toggle" type="checkbox" checked><b></b></label>
-      <label class="toggle-row">Parcelles cadastrales<input id="cadastre-toggle" type="checkbox"><b></b></label>
+      <label class="toggle-row">Parcelles cadastrales<input id="cadastre-toggle" type="checkbox><b></b></label>
+      <div class="section-title">DONNÉES IGN DÉTAILLÉES · ZOOM 12+</div>
+      <label class="toggle-row">Bâtiments BD TOPO 3D<input id="bdtopo-buildings-toggle" type="checkbox" checked><b></b></label>
+      <label class="toggle-row">Routes BD TOPO<input id="bdtopo-roads-toggle" type="checkbox" checked><b></b></label>
+      <label class="toggle-row">Cours d’eau<input id="hydro-toggle" type="checkbox" checked><b></b></label>
+      <label class="toggle-row">Végétation / forêts<input id="vegetation-toggle" type="checkbox"><b></b></label>
     </div>
     <section class="weather-card" aria-label="Météo au centre de la carte">
       <div class="section-title">MÉTÉO LOCALE · CENTRE DE LA CARTE</div>
@@ -38,7 +43,7 @@
       <span id="weather-updated" class="weather-updated">En attente des données météo…</span>
       <span class="weather-source">Source : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></span>
     </section>
-    <div class="panel-section"><div class="section-title">DONNÉES DU SECTEUR</div><div class="data-row"><span>Limite</span><strong id="data-admin">En chargement…</strong></div><div class="data-row"><span>Fond actif</span><strong id="map-source">OpenStreetMap</strong></div><div class="data-row"><span>Relief 3D</span><strong>Démo MapLibre</strong></div><div class="data-row"><span>Bâtiments</span><strong>Empreintes OSM</strong></div><div class="data-row"><span>IGN Plan / Ortho</span><strong>Flux WMTS actifs</strong></div><div class="data-row"><span>Cadastre</span><strong>Flux WMTS actif</strong></div><div class="data-row"><span>BD TOPO / LiDAR</span><strong>À ingérer</strong></div></div>
+    <div class="panel-section"><div class="section-title">DONNÉES DU SECTEUR</div><div class="data-row"><span>Limite</span><strong id="data-admin">En chargement…</strong></div><div class="data-row"><span>Fond actif</span><strong id="map-source">OpenStreetMap</strong></div><div class="data-row"><span>Relief 3D</span><strong>Démo MapLibre</strong></div><div class="data-row"><span>Bâtiments</span><strong>Empreintes OSM</strong></div><div class="data-row"><span>IGN Plan / Ortho</span><strong>Flux WMTS actifs</strong></div><div class="data-row"><span>Cadastre</span><strong>Flux WMTS actif</strong></div><div class="data-row"><span>BD TOPO</span><strong id="data-bdtopo">En attente du zoom 12+</strong></div><div class="data-row"><span>Altitude RGE ALTI</span><strong id="data-elevation">En chargement…</strong></div></div>
     <details class="source-catalog">
       <summary>Catalogue des données du Pas-de-Calais</summary>
       <div class="catalog-group"><b>Disponibles dans la carte</b>
@@ -48,9 +53,11 @@
         <div><span>BD ORTHO</span><em class="state-on">WMTS</em></div>
         <div><span>Parcelles cadastrales</span><em class="state-on">WMTS</em></div>
         <div><span>Météo Open-Meteo</span><em class="state-on">API</em></div>
+        <div><span>BD TOPO · bâtiments / routes / eau / végétation</span><em class="state-on">WFS 2.0 à la demande</em></div>
+        <div><span>RGE ALTI · altitude du centre</span><em class="state-on">API ponctuelle</em></div>
       </div>
       <div class="catalog-group"><b>À intégrer au moteur 3D</b>
-        <div><span>BD TOPO · bâtiments / routes</span><em class="state-wait">À traiter</em></div>
+        
         <div><span>RGE ALTI · terrain précis</span><em class="state-wait">À traiter</em></div>
         <div><span>LiDAR HD · nuages 3D</span><em class="state-wait">À sélectionner</em></div>
         <div><span>BD FORÊT · essences</span><em class="state-wait">À étudier</em></div>

@@ -69,10 +69,10 @@ async function fetchOsm(bbox, signal) {
     'node["highway"~"^(bus_stop|street_lamp|crossing|traffic_signals|stop)$"](' + box + ');' +
     'way["highway"~"^(primary|secondary|tertiary|residential|unclassified|living_street)$"](' + box + ');' +
     'node["railway"~"^(station|halt|tram_stop)$"](' + box + ');' +
-    'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking|drinking_water|shelter)$"](' + box + ');' +
+    'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking|drinking_water|shelter|telephone|atm|vending_machine)$"](' + box + ');' +
     'node["barrier"~"^(bollard|gate|lift_gate)$"](' + box + ');' +
-    'node["man_made"~"^(utility_pole|mast|street_cabinet)$"](' + box + ');' +
-    'node["public_transport"="platform"](' + box + ');' +
+    'node["man_made"~"^(utility_pole|mast|street_cabinet|water_tower|silo)$"](' + box + ');' +
+    'node["traffic_sign"] ; node["tourism"~"^(information|artwork|attraction)$"] ; node["historic"] ; node["public_transport"="platform"](' + box + ');' +
     ");out center geom;";
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), 18000);
@@ -371,7 +371,7 @@ function makeAreaGeometry(feature, world, offset = 0.16) {
 }
 
 function addOsmGeoObjects(group,elements,world,roads=[]) {
-  const paths={p:[],i:[]},water={p:[],i:[]},crossings={p:[],i:[]},hedges=[],fences=[],lamps=[],lampHeads=[],lampArms=[],lampLights=[],benches=[],benchBacks=[],benchLegs=[],busPoles=[],busSigns=[],trees=[],hydrants=[],bins=[],postBoxes=[],fountains=[],bikeRacks=[],signals=[];
+  const paths={p:[],i:[]},water={p:[],i:[]},crossings={p:[],i:[]},hedges=[],fences=[],lamps=[],lampHeads=[],lampArms=[],lampLights=[],signalHeads=[],benches=[],benchBacks=[],benchLegs=[],busPoles=[],busSigns=[],trees=[],hydrants=[],bins=[],postBoxes=[],fountains=[],bikeRacks=[],signals=[];
   const strip=(target,a,b,width)=>{
     const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<0.5||len>250)return;
     const nx=-dz/len*width/2,nz=dx/len*width/2,ya=world.heightAt(a.x,a.z)+0.2,yb=world.heightAt(b.x,b.z)+0.2,s=target.p.length/3;
@@ -414,15 +414,15 @@ function addOsmGeoObjects(group,elements,world,roads=[]) {
       if(t.amenity==="post_box")postBoxes.push(box(.8,.45,1.25,.4));
       if(t.amenity==="fountain")fountains.push(box(.45,.9,.9,.9));
       if(t.amenity==="bicycle_parking")bikeRacks.push(box(.55,1.2,.9,.12));
-      if(t.highway==="traffic_signals")signals.push(box(2.1,.12,4.2,.12));
+      if(t.highway==="traffic_signals"){signals.push(box(2.1,.09,4.2,.09));signalHeads.push(box(4.05,.16,.48,.2));}
       if(t.natural==="tree")trees.push({x:p.x,z:p.z,h:Math.max(3,Math.min(18,parseFloat(t.height)||7)),r:Math.max(1.1,Math.min(5,(parseFloat(t.diameter_crown)||4)/2))});
     }
   }
   const surface=(data,color,roughness=1)=>{if(!data.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(data.p,3));g.setIndex(data.i);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness,side:THREE.DoubleSide}));m.frustumCulled=false;m.receiveShadow=true;group.add(m);};
   const instances=(matrices,color)=>{if(!matrices.length)return;const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color,roughness:.88}),matrices.length);matrices.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;m.castShadow=true;group.add(m);};
   surface(paths,0xaaa79c);surface(water,0x427f98,.22);surface(crossings,0xf4f1e7);
-  instances(hedges,0x365a34);instances(fences,0x77766c);instances(lamps,0x4c5556);instances(lampArms,0x4c5556);instances(lampHeads,0xffe6a8);instances(busPoles,0x777d80);instances(busSigns,0x477b9a);instances(benches,0x72583d);instances(benchBacks,0x72583d);instances(benchLegs,0x59432e);instances(hydrants,0xb64c3c);instances(bins,0x626765);instances(postBoxes,0xb34b3f);instances(fountains,0x5e8791);instances(bikeRacks,0x555d5e);instances(signals,0x444b4c);
-  for(const lamp of lampLights.slice(0,24)){const light=new THREE.PointLight(0xffdca0,0,15,2);light.position.set(lamp.x,lamp.y,lamp.z);light.userData.streetLamp=true;group.add(light);}
+  instances(hedges,0x365a34);instances(fences,0x77766c);instances(lamps,0x4c5556);instances(lampArms,0x4c5556);instances(lampHeads,0xffe6a8);instances(busPoles,0x777d80);instances(busSigns,0x477b9a);instances(signalHeads,0x303638);instances(benches,0x72583d);instances(benchBacks,0x72583d);instances(benchLegs,0x59432e);instances(hydrants,0xb64c3c);instances(bins,0x626765);instances(postBoxes,0xb34b3f);instances(fountains,0x5e8791);instances(bikeRacks,0x555d5e);instances(signals,0x444b4c);
+  for(const lamp of lampLights.slice(0,24)){const light=new THREE.PointLight(0xffdca0,0,17,2);light.position.set(lamp.x,lamp.y,lamp.z);light.userData.streetLamp=true;group.add(light);}
   if(trees.length){const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.2,1,6),new THREE.MeshStandardMaterial({color:0x59432e}),trees.length),crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x42633d,roughness:1}),trees.length);
     trees.forEach((v,i)=>{const base=world.heightAt(v.x,v.z);trunk.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.42,v.z),new THREE.Quaternion(),new THREE.Vector3(1,v.h*.84,1)));crown.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.78,v.z),new THREE.Quaternion(),new THREE.Vector3(v.r,v.h*.42,v.r)));});
     trunk.instanceMatrix.needsUpdate=true;crown.instanceMatrix.needsUpdate=true;trunk.castShadow=true;crown.castShadow=true;group.add(trunk,crown);
@@ -942,7 +942,7 @@ export function createRealFeatures(scene, world) {
 
   return {
     update,
-    collides(x, z) { return buildingCollision(x, z); },
+    collides(x, z) { return buildingCollision(x, z); },\n    updateStreetLights(daylight) { if(root) root.traverse(object=>{if(object.isPointLight&&object.userData.streetLamp)object.intensity=(1-daylight)*1.9;}); },
     dispose() {
       if (controller) controller.abort();
       if (root) { scene.remove(root); disposeGroup(root); root = null; }

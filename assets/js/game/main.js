@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createWorld } from "./world.js";
 import { createPlayer } from "./player.js";
+import { createRealFeatures } from "./features.js";
 
 const $ = id => document.getElementById(id);
 const status = $("game-status");
@@ -20,6 +21,7 @@ scene.fog = new THREE.Fog(0x9bbbd0, 100, 520);
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1800);
 const world = createWorld(scene);
 const player = createPlayer(scene, camera, renderer.domElement, world);
+const realFeatures = createRealFeatures(scene, world);
 const clock = new THREE.Clock();
 let frame = 0;
 
@@ -72,6 +74,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
   player.update(delta);
   if ((frame++ % 3) === 0) world.update(player.position);
+  if ((frame % 30) === 0) realFeatures.update(player.position);
   renderer.render(scene, camera);
 }
 animate();

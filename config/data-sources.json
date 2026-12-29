@@ -43,6 +43,16 @@
       "layer": "CADASTRALPARCELS.PARCELLAIRE_EXPRESS"
     },
     {
+      "id": "ign-slope",
+      "name": "Pentes IGN",
+      "provider": "IGN Géoplateforme",
+      "format": "WMTS raster",
+      "integration": "active",
+      "mode": "surcouche raster à la demande",
+      "localStorageBytes": 0,
+      "layer": "ELEVATION.SLOPES"
+    },
+    {
       "id": "bdtopo-buildings",
       "name": "BD TOPO bâtiments",
       "provider": "IGN Géoplateforme",

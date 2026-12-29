@@ -143,8 +143,12 @@ export function createWorld(scene) {
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       const tx = centerX + dx, tz = centerZ + dz, key = tileKey(tx, tz);
       wanted.push({ tx, tz, distance: dx * dx + dz * dz });
-      if (!chunks.has(key)) {
+      const existing = chunks.get(key);
+      if (!existing) {
         chunks.set(key, { status: "queued", mesh: null, elevations: null });
+        queue.push({ tx, tz, distance: dx * dx + dz * dz });
+      } else if (existing.status === "error") {
+        existing.status = "queued";
         queue.push({ tx, tz, distance: dx * dx + dz * dz });
       }
     }

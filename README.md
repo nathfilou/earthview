@@ -49,3 +49,10 @@ Sources et attributions : OpenStreetMap contributors (ODbL), OpenFreeMap, MapLib
 6. Intérieurs procéduraux cohérents avec les empreintes et usages des bâtiments ; intérieurs réels uniquement avec des sources autorisées.
 
 Voir docs/data-policy.md et docs/architecture.md.
+
+
+## Données pour le futur jeu 3D
+
+Le catalogue détaillé des sources France / Europe / monde, météo, environnement et imagerie est dans [docs/data-catalog.md](docs/data-catalog.md). Le pipeline d'acquisition, les lots pilotes et les contrôles qualité sont décrits dans [docs/data-ingestion-plan.md](docs/data-ingestion-plan.md). L'architecture cible (PostGIS, stockage objet, tuiles, LOD et streaming) est dans [docs/architecture.md](docs/architecture.md).
+
+Attention : ces documents recensent des sources candidates. La majorité n'est pas encore téléchargée ni intégrée au prototype. Chaque jeu devra être vérifié pour sa licence, sa couverture, sa date, sa résolution et ses conditions de redistribution avant utilisation.

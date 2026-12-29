@@ -114,6 +114,28 @@ function makeCanvasTexture(kind) {
     }
   }
 
+  if (["plaster", "brick", "stone", "concrete", "timber"].includes(kind)) {
+    const x = 256, y = 256, w = 104, h = 154;
+    ctx.fillStyle = "rgba(25,27,25,.32)";
+    ctx.fillRect(x - w / 2 - 9, y - h / 2 - 9, w + 18, h + 18);
+    ctx.fillStyle = kind === "brick" ? "#5d4438" : "#6b6255";
+    ctx.fillRect(x - w / 2 - 7, y - h / 2 - 7, w + 14, h + 14);
+    ctx.fillStyle = "#52636a";
+    ctx.fillRect(x - w / 2, y - h / 2, w, h);
+    ctx.fillStyle = "rgba(178,205,211,.48)";
+    ctx.fillRect(x - w / 2 + 7, y - h / 2 + 7, w / 2 - 11, h / 2 - 11);
+    ctx.fillRect(x + 4, y - h / 2 + 7, w / 2 - 11, h / 2 - 11);
+    ctx.fillRect(x - w / 2 + 7, y + 4, w / 2 - 11, h / 2 - 11);
+    ctx.fillRect(x + 4, y + 4, w / 2 - 11, h / 2 - 11);
+    ctx.fillStyle = "#d1c5ad";
+    ctx.fillRect(x - 3, y - h / 2, 6, h);
+    ctx.fillRect(x - w / 2, y - 3, w, 6);
+    ctx.fillStyle = "rgba(255,255,255,.22)";
+    ctx.fillRect(x - w / 2 + 5, y - h / 2 + 5, w - 10, 3);
+    ctx.fillStyle = "rgba(20,24,24,.24)";
+    ctx.fillRect(x - w / 2 - 10, y + h / 2 + 2, w + 20, 7);
+  }
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;

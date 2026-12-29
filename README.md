@@ -17,6 +17,8 @@ Explorateur 3D de la Terre construit à partir de données géographiques réell
 - RGE ALTI via l'API d'altimétrie pour afficher l'altitude au centre de la caméra.
 - Relief 3D actuel basé sur les tuiles de démonstration MapLibre ; le MNT RGE ALTI complet n'est pas encore le terrain du moteur.
 - Météo ponctuelle Open-Meteo, recherche Photon et géolocalisation navigateur.
+- Globe 3D activé, éclairage solaire dynamique (jour, crépuscule, nuit) selon la position, la date et l’heure.
+- Effets visuels légers de pluie/neige pilotés par la météo, dessinés côté navigateur sans packs d’assets.
 
 ## Arborescence
 - `index.html` : interface.
@@ -25,7 +27,8 @@ Explorateur 3D de la Terre construit à partir de données géographiques réell
 - `assets/js/map.js` : création MapLibre.
 - `assets/js/layers.js` : fonds, terrain et couches IGN.
 - `assets/js/ign-data.js` : WFS BD TOPO et altimétrie RGE ALTI.
-- `assets/js/weather.js` : météo.
+- `assets/js/weather.js` : météo et liaison des conditions aux effets.
+- `assets/js/environment.js` : position du soleil, éclairage dynamique, horloge locale et particules météo temporaires.
 - `assets/js/search.js` : recherche.
 - `assets/js/controls.js` : commandes et géolocalisation.
 - `config/data-sources.json` : registre des sources et états d'intégration.
@@ -43,7 +46,7 @@ Une connexion Internet est nécessaire. Les sources IGN actives sont interrogée
 - BD FORÊT, CoSIA, OCS GE et BDNB.
 - BAN pour les adresses, Géorisques, Hub'Eau/Sandre et données de transport.
 - Socle mondial : Copernicus DEM, ESA WorldCover, Sentinel-1/2, Natural Earth et GEBCO.
-- Météo spatiale/radar, CAMS, FIRMS, Copernicus Marine et cycles jour/nuit.
+- Météo spatiale/radar, CAMS, FIRMS, Copernicus Marine, nuages volumétriques et effets météo avancés.
 - Images de rue et modèles de façades uniquement lorsque les licences autorisent explicitement les usages et dérivés envisagés.
 
 Les bâtiments affichés par BD TOPO sont des extrusions de géométries et d'attributs, pas des scans photogrammétriques ni des intérieurs réels. L'orthophoto ne fournit pas les façades. Aucune récupération automatique de Google Street View n'est effectuée.
@@ -62,3 +65,10 @@ Le plafond strict d'EarthView est de **15 Go** sur un volume de 20 Go. Les donn�
 Les données IGN citées comme ouvertes restent soumises à leurs fiches et conditions propres. OSM est sous ODbL ; Open-Meteo, OpenFreeMap, Photon et MapLibre ont leurs propres conditions. Conserver les crédits visibles et vérifier les droits de redistribution, d'usage commercial et de création de dérivés avant toute mise en production.
 
 **Important :** les sources marquées `active` dans le registre sont branchées au prototype, pas nécessairement testées dans un navigateur ni garanties sans interruption. Les autres sont cataloguées, mais ne sont pas présentées comme intégrées.
+
+
+## Réalisme et optimisation réseau
+
+L’éclairage solaire et les particules météo simples sont calculés localement dans le navigateur. Aucun pack météo/soleil lourd n’est téléchargé. Les tuiles et données distantes doivent aller directement du navigateur au fournisseur, sans proxy par le VPS, afin de préserver sa bande passante (environ 10 Mbit/s). Les données détaillées seront chargées par emprise et niveau de détail ; le LiDAR ne devra jamais être téléchargé en entier pour une petite vue. Voir [la stratégie de stockage et de streaming](docs/storage-strategy.md).
+
+Le globe et l’éclairage sont intégrés au prototype, mais il ne s’agit pas encore du moteur de jeu 3D final : le relief reste une source de démonstration et les bâtiments sont des extrusions cartographiques. Les effets pluie/neige sont visuels et ne simulent pas encore l’accumulation, le vent physique ou les nuages volumétriques.

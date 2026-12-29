@@ -108,7 +108,7 @@
       "provider": "IGN Géoplateforme",
       "format": "API altimétrie JSON",
       "integration": "active",
-      "mode": "terrain 3D streamé par chunks de 256 m ; grille 33 × 33 points par chunk, chargement des 9 chunks proches et déchargement hors rayon",
+      "mode": "terrain 3D streamé par chunks de 256 m ; grille 65 × 65 points par chunk, chargement des 9 chunks proches et déchargement hors rayon",
       "localStorageBytes": 0,
       "resource": "ign_rge_alti_wld"
     },

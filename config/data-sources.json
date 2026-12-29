@@ -182,10 +182,10 @@
     {
       "id": "ban",
       "name": "Base Adresse Nationale",
-      "provider": "data.gouv.fr",
+      "provider": "IGN Géoplateforme / Base Adresse Nationale",
       "format": "API / fichiers",
       "integration": "active-limited",
-      "mode": "géocodage France prioritaire ; Photon utilisé en fallback global"
+      "mode": "https://data.geopf.fr/geocodage/search/ en priorité pour la France ; Photon en secours mondial"
     },
     {
       "id": "georisques",

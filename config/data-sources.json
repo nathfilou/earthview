@@ -126,7 +126,7 @@
       "provider": "Komoot",
       "format": "JSON API",
       "integration": "active",
-      "mode": "recherche distante",
+      "mode": "recherche mondiale de secours si BAN ne retourne rien",
       "localStorageBytes": 0
     },
     {
@@ -174,8 +174,8 @@
       "name": "Base Adresse Nationale",
       "provider": "data.gouv.fr",
       "format": "API / fichiers",
-      "integration": "catalogued-not-imported",
-      "mode": "géocodage et numéros de voirie, requêtes ciblées"
+      "integration": "active-limited",
+      "mode": "géocodage France prioritaire ; Photon utilisé en fallback global"
     },
     {
       "id": "georisques",

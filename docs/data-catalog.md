@@ -13,7 +13,7 @@ La France est la première zone de qualité maximale, mais le système doit êtr
 | IGN BD TOPO | Bâtiments, hauteurs, routes, voies ferrées, ponts, tunnels, hydrographie, équipements, végétation, toponymes, infrastructures | WFS actif pour bâtiments, routes, cours d’eau et végétation ; classes complémentaires à ajouter | [Fiche BD TOPO](https://geoservices.ign.fr/bdtopo) · [data.gouv.fr](https://www.data.gouv.fr/datasets/bd-topo-r) |
 | IGN BD TOPO Express | Éditions plus fréquentes pour suivre les évolutions | À étudier | [IGN](https://geoservices.ign.fr/bdtopo) |
 | IGN BD TOPO Différentiel | Changements géométriques et attributaires entre éditions | À étudier | [IGN](https://geoservices.ign.fr/bdtopo) |
-| IGN BD ORTHO | Orthophotos aériennes RGB / infrarouge selon campagnes | WMTS actif ; acquisition locale non effectuée | [IGN](https://geoservices.ign.fr/bdortho) |
+| IGN BD ORTHO | Orthophotos aériennes RGB / infrarouge selon campagnes | WMS actif pour les chunks du terrain (tentative couche 20 cm, repli photographie standard) ; acquisition locale non effectuée | [IGN](https://geoservices.ign.fr/bdortho) |
 | IGN RGE ALTI | Modèle numérique de terrain, relief et pentes | API d’altitude ponctuelle active ; grille d’altitudes RGE ALTI utilisée pour générer les chunks de terrain 3D à la demande | [IGN](https://geoservices.ign.fr/rgealti) |
 | IGN LiDAR HD | Nuages de points 3D, terrain, végétation, toitures et structures visibles selon couverture | Priorité haute, à acquérir | [IGN](https://geoservices.ign.fr/lidarhd) |
 | IGN BD FORÊT | Essences et peuplements forestiers | À étudier | [Catalogue IGN](https://geoservices.ign.fr/) |
@@ -196,3 +196,14 @@ Le relief reçoit également une texture aérienne BD ORTHO depuis le WMS IGN, d
 Le WFS de la Géoplateforme est documenté en WFS 2.0 et annoncé avec une limite de 30 requêtes/seconde par IP. Voir [la fiche API WFS officielle](https://www.data.gouv.fr/dataservices/api-geoplateforme-diffusion-dobjets-wfs), [les évolutions BD TOPO de décembre 2025](https://cartes.gouv.fr/aide/fr/partenaires/ign/generalites-ign/actualites/2026-01-bdtopo-evolutions/) et [le catalogue RGE](https://www.data.gouv.fr/datasets/referentiel-a-grande-echelle-rge).
 
 **À valider dans le navigateur :** CORS, noms de couches WFS disponibles, format des propriétés, orthophoto WMS et alignement altimétrique. Le code est committé mais n’a pas encore été exécuté dans une session de jeu réelle.
+
+
+## 13. Textures du monde et matériaux architecturaux
+
+Le terrain reçoit les photographies aériennes IGN par chunk depuis le WMS. EarthView tente d'abord `HR.ORTHOIMAGERY.ORTHOPHOTOS` (BD ORTHO haute résolution), puis revient à `ORTHOIMAGERY.ORTHOPHOTOS` si la couche détaillée n'est pas disponible pour l'emprise. Les images sont demandées en 512 × 512 pixels pour un chunk de 256 m ; la résolution effectivement visible dépend donc aussi de la résolution source et de l'échelle de rendu.
+
+Les bâtiments BD TOPO fournissent notamment les attributs de matériaux des murs et de la toiture, en plus de la hauteur et du nombre d'étages. EarthView utilise ces champs lorsqu'ils existent pour choisir des textures procédurales adaptées : brique, pierre, enduit, béton, bois, tuiles, ardoise et métal. Les surfaces routières reçoivent une texture d'asphalte procédurale.
+
+Ces textures de façade/toiture sont des matériaux répétables générés en mémoire par le navigateur : elles ne sont pas des photographies propres à chaque bâtiment. Les ouvertures, menuiseries, gouttières, cheminées et détails architecturaux restent à reconstruire. Les textures partagées sont mises en cache en mémoire ; elles ne sont pas ajoutées au dépôt et ne sont pas envoyées par le VPS.
+
+Références : [attributs BD TOPO — descriptif officiel](https://geoservices.ign.fr/sites/default/files/2025-08/DC_BDTOPO_3-5.pdf) ; [catalogue BD TOPO](https://www.data.gouv.fr/datasets/bd-topo-r) ; [couches orthophotographiques IGN](https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities).

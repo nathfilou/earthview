@@ -83,6 +83,16 @@
       "layer": "BDTOPO_V3:cours_d_eau"
     },
     {
+      "id": "bdtopo-lakes",
+      "name": "BD TOPO plans d'eau",
+      "provider": "IGN Géoplateforme",
+      "format": "WFS 2.0 GeoJSON",
+      "integration": "active",
+      "mode": "requête BBOX à la demande avec la couche hydrographie",
+      "localStorageBytes": 0,
+      "layer": "BDTOPO_V3:plan_d_eau"
+    },
+    {
       "id": "bdtopo-vegetation",
       "name": "BD TOPO zones de végétation",
       "provider": "IGN Géoplateforme",

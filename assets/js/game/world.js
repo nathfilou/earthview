@@ -1,8 +1,8 @@
 import * as THREE from "three";
+import { getSurfaceTexture } from "./materials.js";
 
 const API = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json";
 const ORTHO_WMS = "https://data.geopf.fr/wms-r/wms";
-const { getSurfaceTexture } = await import("./materials.js");
 const RESOURCE = "ign_rge_alti_wld";
 const CHUNK_SIZE = 256;
 const GRID = 64;

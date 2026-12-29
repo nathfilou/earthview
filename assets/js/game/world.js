@@ -14,6 +14,17 @@ let loading = false;
 let baseAltitude = null;
 let fallback;
 let statusNode;
+let lastTerrainMessage = "Connexion aux services IGN…";
+function updateTerrainStatus() {
+  if (!statusNode) return;
+  const ready = [...chunks.values()].filter(c => c.status === "ready").length;
+  const pending = [...chunks.values()].filter(c => c.status === "loading").length;
+  const errors = [...chunks.values()].filter(c => c.status === "error").length;
+  const photos = [...chunks.values()].filter(c => c.imagery === "ready").length;
+  if (ready) statusNode.textContent = "Relief IGN : " + ready + " tuiles · orthophotos : " + photos + " chargées";
+  else if (pending) statusNode.textContent = "Téléchargement du relief IGN… (" + pending + " en cours)";
+  else if (errors) statusNode.textContent = lastTerrainMessage + " · " + errors + " erreur(s)";
+}
 
 function tileKey(x, z) { return x + ":" + z; }
 
@@ -47,12 +58,18 @@ function loadOrthophoto(tx, tz, state) {
         state.mesh.material.map = loaded;
         state.mesh.material.color.set(0xffffff);
         state.mesh.material.needsUpdate = true;
+        state.imagery = "ready";
+        updateTerrainStatus();
       },
       undefined,
       error => {
         texture.dispose();
         if (index + 1 < layers.length) requestLayer(index + 1);
-        else console.warn("EarthView orthophoto IGN indisponible", error);
+        else {
+          state.imagery = "error";
+          console.warn("EarthView orthophoto IGN indisponible", error);
+          updateTerrainStatus();
+        }
       }
     );
     state.texture = texture;
@@ -107,10 +124,11 @@ async function fetchElevationGrid(tx, tz) {
     headers: { "accept": "application/json", "content-type": "application/json" },
     body: JSON.stringify({
       lon: lons.join("|"), lat: lats.join("|"), resource: RESOURCE,
-      delimiter: "|", indent: "false", measures: "false", zonly: "false"
-    })
+      delimiter: "|", indent: "false", measures: "false", zonly: "true"
+    }),
+    signal: AbortSignal.timeout(25000)
   });
-  if (!response.ok) throw new Error("IGN altimetry HTTP " + response.status);
+  if (!response.ok) throw new Error("IGN altimétrie HTTP " + response.status);
   const data = await response.json();
   const values = (data.elevations || data.results || []).map(item =>
     typeof item === "number" ? item : Number(item.z ?? item.elevation)
@@ -149,25 +167,28 @@ async function pumpQueue(scene) {
     const state = chunks.get(key);
     if (!state || state.status !== "queued") continue;
     state.status = "loading";
-    setStatus("Chargement du relief IGN · " + chunks.size + " tuiles en mémoire");
+    updateTerrainStatus();
     try {
       const elevations = await fetchElevationGrid(item.tx, item.tz);
       if (baseAltitude === null) baseAltitude = elevations[Math.floor(elevations.length / 2)];
       state.elevations = elevations;
       state.mesh = makeTerrainMesh(item.tx, item.tz, elevations);
       scene.add(state.mesh);
+      state.imagery = "loading";
       loadOrthophoto(item.tx, item.tz, state);
       state.status = "ready";
       if (fallback) { scene.remove(fallback); fallback.geometry.dispose(); fallback.material.dispose(); fallback = null; }
-      setStatus("Terrain réel IGN RGE ALTI · " + [...chunks.values()].filter(c => c.status === "ready").length + " chunks chargés");
+      updateTerrainStatus();
     } catch (error) {
       state.status = "error";
+      lastTerrainMessage = "Relief IGN indisponible : " + error.message;
       console.warn("EarthView terrain IGN", error);
-      setStatus("Relief IGN indisponible · nouvelle tentative au prochain déplacement");
+      updateTerrainStatus();
     }
-    await new Promise(resolve => setTimeout(resolve, 260));
+    await new Promise(resolve => setTimeout(resolve, 500));
   }
   loading = false;
+  updateTerrainStatus();
 }
 export function createWorld(scene) {
   statusNode = document.getElementById("terrain-status");
@@ -192,7 +213,7 @@ export function createWorld(scene) {
       wanted.push({ tx, tz, distance: dx * dx + dz * dz });
       const existing = chunks.get(key);
       if (!existing) {
-        chunks.set(key, { status: "queued", mesh: null, elevations: null });
+        chunks.set(key, { status: "queued", mesh: null, elevations: null, imagery: "pending" });
         queue.push({ tx, tz, distance: dx * dx + dz * dz });
       } else if (existing.status === "error") {
         existing.status = "queued";
@@ -212,7 +233,7 @@ export function createWorld(scene) {
         chunks.delete(key);
       }
     }
-    setStatus("Préparation du relief IGN · " + chunks.size + " chunks demandés");
+    updateTerrainStatus();
     pumpQueue(scene);
   }
   function isAreaReady(x, z, radius) {

@@ -3,7 +3,8 @@ import { createMap } from "./map.js";
 import { setTerrain, setBuildings, setRoads, addPilotBoundary, addIgnBasemaps, setBasemap, setCadastre, setSlope } from "./layers.js";
 import { setupControls } from "./controls.js";
 import { setupSearch } from "./search.js";
-import { updateWeather } from "./weather.js";
+import { updateWeather, setWeatherEffectHandler } from "./weather.js";
+import { setupEnvironment } from "./environment.js";
 import { setupIgnVectorData, updateRgeElevation } from "./ign-data.js";
 const $ = id => document.getElementById(id), status = $("status"), toast = $("toast");
 let toastTimer;
@@ -58,7 +59,10 @@ function setupBasemapControls(map) {
 }
 try {
   const map = createMap();
+  let environment;
   map.on("load", async () => {
+    environment = setupEnvironment(map);
+    setWeatherEffectHandler(environment.setWeather);
     setTerrain(map, $("terrain-toggle").checked);
     setBuildings(map, $("buildings-toggle").checked);
     setRoads(map, $("roads-toggle").checked);

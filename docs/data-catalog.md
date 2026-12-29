@@ -174,7 +174,7 @@ Le moteur Three.js interroge le service altimétrique IGN avec la ressource `ign
 - Une seule file de requêtes sérialisée avec temporisation limite la pression sur le service.
 - Aucun MNT n'est stocké dans le dépôt ou sur le VPS ; les altitudes sont récupérées directement par le navigateur.
 - La résolution du maillage de jeu est ici de 4 m entre échantillons : c'est un compromis initial de performance, pas la résolution native complète du RGE ALTI.
-- Le terrain est ancré autour de 50.48° N, 2.28° E pour le secteur pilote. Le référentiel géographique est ensuite converti en coordonnées locales métriques.
+- Le terrain est ancré autour de 50.53071° N, 2.63947° E (centre-ville de Béthune) pour le secteur pilote. Le référentiel géographique est ensuite converti en coordonnées locales métriques.
 
 La documentation IGN indique que l'API altimétrique accepte des appels POST multi-points et que la ressource `ign_rge_alti_wld` correspond au RGE ALTI. L'API est limitée à 5 requêtes par seconde par adresse IP. Le client limite volontairement sa cadence. Voir la [documentation officielle du calcul altimétrique](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/calcul-altimetrique/).
 

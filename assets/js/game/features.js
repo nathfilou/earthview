@@ -685,7 +685,7 @@ function buildScene(features, roads, vegetation, water, streams, trees, osmEleme
   addTreeInstances(group, trees, world);
   makeOsmLandcover(group, osmElements, world);
   addOsmRailways(group, osmElements, world);
-  const namedPlaces = addOsmPlaceLabels(group, osmElements, world);
+  addOsmPlaceLabels(group, osmElements, world);
 
   const landGroups = new Map();
   for (const feature of vegetation) {
@@ -805,7 +805,7 @@ export function createRealFeatures(scene, world) {
       lastX = position.x; lastZ = position.z;
       retryAfter = 0;
       if (statusNode) statusNode.textContent =
-        "IGN BD TOPO · " + buildings.length + " bâtiments · " + roads.length + " routes · " + vegetation.length + " zones végétales · " + (water.length + streams.length) + " éléments d’eau · " + trees.length + " arbres · OSM " + osmElements.filter(item => item.type === "node").length + " lieux · " + osmElements.filter(item => item.tags?.railway).length + " voies ferrées";
+        "IGN BD TOPO · " + buildings.length + " bâtiments · " + roads.length + " routes · " + vegetation.length + " zones végétales · " + (water.length + streams.length) + " éléments d’eau · " + trees.length + " arbres · OSM " + osmElements.filter(item => item.type === "node" && item.tags?.name && (item.tags.amenity || item.tags.shop || item.tags.tourism || item.tags.historic || item.tags.leisure)).length + " lieux nommés · " + osmElements.filter(item => item.type === "way" && item.tags?.railway).length + " voies ferrées";
     } catch (error) {
       if (error.name === "AbortError") return;
       retryAfter = Date.now() + 5000;

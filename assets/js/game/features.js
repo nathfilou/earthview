@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0016";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0017";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -55,24 +55,33 @@ async function fetchOsm(bbox, signal) {
   const [west, south, east, north] = bbox;
   const box = [south, west, north, east].join(",");
   const query = "[out:json][timeout:18];(" +
-    'way["landuse"](' + box + ');' +
-    'way["amenity"~"^(parking|school|hospital|university|kindergarten|place_of_worship|library|community_centre|fire_station|police)$"](' + box + ');' +
-    'way["natural"~"^(wood|scrub|water|wetland|heath)$"](' + box + ');' +
-    'way["leisure"~"^(park|garden|golf_course|pitch|cemetery|playground)$"](' + box + ');' +
+    'way["landuse"~"^(residential|commercial|retail|industrial|railway|farmland|farmyard|meadow|orchard|vineyard|forest|grass|cemetery|recreation_ground|allotments|brownfield|greenfield|quarry|reservoir|basin)$"](' + box + ');' +
+    'way["amenity"~"^(parking|school|hospital|university|kindergarten|place_of_worship|library|community_centre|fire_station|police|townhall|marketplace|fuel|restaurant|cafe|fast_food|pharmacy|doctors|dentist|post_office|bank|theatre|cinema|sports_centre|swimming_pool)$"](' + box + ');' +
+    'way["natural"~"^(wood|scrub|water|wetland|heath|grassland|beach|sand|bare_rock|cliff|spring|glacier)$"](' + box + ');' +
+    'way["leisure"~"^(park|garden|golf_course|pitch|cemetery|playground|stadium|sports_centre|marina|nature_reserve|dog_park|common)$"](' + box + ');' +
+    'way["tourism"~"^(museum|attraction|hotel|camp_site|caravan_site|zoo|theme_park|viewpoint)$"](' + box + ');' +
+    'way["man_made"~"^(pier|bridge|tower|water_tower|silo|works|storage_tank|communications_tower|lighthouse|chimney)$"](' + box + ');' +
+    'way["historic"](' + box + ');' +
+    'way["barrier"~"^(retaining_wall|ditch|guard_rail|city_wall)$"](' + box + ');' +
     'way["waterway"](' + box + ');' +
     'way["highway"~"^(footway|path|cycleway|pedestrian|steps|track|service)$"](' + box + ');' +
     'way["barrier"~"^(hedge|fence|wall)$"](' + box + ');' +
     'way["power"="line"](' + box + ');' +
     'way["railway"~"^(rail|tram|subway|light_rail)$"](' + box + ');' +
-    'node["natural"="tree"](' + box + ');' +
+    'node["natural"~"^(tree|spring|peak|cave_entrance)$"](' + box + ');' +
     'node["entrance"](' + box + ');' +
     'node["highway"~"^(bus_stop|street_lamp|crossing|traffic_signals|stop)$"](' + box + ');' +
-    'way["highway"~"^(primary|secondary|tertiary|residential|unclassified|living_street)$"](' + box + ');' +
+    'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|pedestrian|service|road)$"](' + box + ');' +
     'node["railway"~"^(station|halt|tram_stop)$"](' + box + ');' +
-    'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking|drinking_water|shelter|telephone|atm|vending_machine)$"](' + box + ');' +
+    'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking|drinking_water|shelter|telephone|atm|vending_machine|school|hospital|library|police|fire_station|townhall|marketplace|fuel|restaurant|cafe|fast_food|pharmacy|doctors|dentist|post_office|bank|theatre|cinema|toilets|recycling|charging_station)$"](' + box + ');' +
     'node["barrier"~"^(bollard|gate|lift_gate)$"](' + box + ');' +
     'node["man_made"~"^(utility_pole|mast|street_cabinet|water_tower|silo)$"](' + box + ');' +
     'node["traffic_sign"](' + box + ');' +
+    'node["shop"](' + box + ');' +
+    'node["craft"](' + box + ');' +
+    'node["historic"](' + box + ');' +
+    'node["natural"="peak"](' + box + ');' +
+    'node["emergency"~"^(defibrillator|phone)$"](' + box + ');' +
     'node["tourism"~"^(information|artwork|attraction)$"](' + box + ');' +
     'node["historic"](' + box + ');' +
     'node["public_transport"="platform"](' + box + ');' +
@@ -641,16 +650,31 @@ function makeRoadGeometry(feature, world) {
             [b.x+nx*(half+0.18)*side,yb+0.14,b.z+nz*(half+0.18)*side], length);
         }
       }
+      if (width >= 4.5) {
+        // Continuous edge guides make the carriageway readable even on short segments.
+        for (const edge of [-1, 1]) {
+          const edgeOffset = Math.max(0.08, half - 0.16), edgeHalf = 0.045;
+          const start = markings.positions.length / 3;
+          markings.positions.push(
+            a.x+nx*(edgeOffset-edgeHalf)*edge,ya+0.19,a.z+nz*(edgeOffset-edgeHalf)*edge,
+            a.x+nx*(edgeOffset+edgeHalf)*edge,ya+0.19,a.z+nz*(edgeOffset+edgeHalf)*edge,
+            b.x+nx*(edgeOffset-edgeHalf)*edge,yb+0.19,b.z+nz*(edgeOffset-edgeHalf)*edge,
+            b.x+nx*(edgeOffset+edgeHalf)*edge,yb+0.19,b.z+nz*(edgeOffset+edgeHalf)*edge
+          );
+          markings.uvs.push(0,0,0,1,length/6,0,length/6,1);
+          markings.indices.push(start,start+2,start+1,start+2,start+3,start+1);
+        }
+      }
       if (width >= 5.2) {
-        const dashLength = Math.min(4.0, length * 0.42);
-        const dashCount = Math.max(1, Math.floor(length / 9));
+        const dashLength = Math.min(3.2, length * 0.30);
+        const dashCount = Math.max(1, Math.floor(length / 13));
         for (let dash = 0; dash < dashCount; dash++) {
           const t = (dash + 0.5) / dashCount;
           const cx = a.x + dx * t, cz = a.z + dz * t;
           const cy = ya + (yb - ya) * t + 0.19;
           const halfDash = Math.min(dashLength, length / dashCount * 0.55) / 2;
           const px = dx / length * halfDash, pz = dz / length * halfDash;
-          const markHalf = 0.075;
+          const markHalf = 0.055;
           const markStart = markings.positions.length / 3;
           markings.positions.push(
             cx-px+nx*markHalf,cy,cz-pz+nz*markHalf,

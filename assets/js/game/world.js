@@ -207,5 +207,5 @@ export function createWorld(scene) {
     setStatus("Préparation du relief IGN · " + chunks.size + " chunks demandés");
     pumpQueue(scene);
   }
-  return { sun, ambient, heightAt, update, get baseAltitude() { return baseAltitude; } };
+  return { sun, ambient, heightAt, update, get baseAltitude() { return baseAltitude; }, get readyChunks() { return [...chunks.values()].filter(chunk => chunk.status === "ready").length; } };
 }

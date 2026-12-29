@@ -63,7 +63,7 @@ function loadOrthophoto(tx, tz, state) {
 function makeFallback() {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(1800, 1800),
-    new THREE.MeshStandardMaterial({ color: 0x526d43, roughness: 1 })
+    new THREE.MeshStandardMaterial({ map: getSurfaceTexture("grass"), color: 0xffffff, roughness: 1 })
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = -1;

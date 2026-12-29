@@ -12,7 +12,7 @@ Le premier prototype jouable utilise :
 - un terrain de test procédural, une végétation instanciée et quelques maisons simples ;
 - un éclairage solaire basique dérivé de l'heure locale.
 
-Le terrain procédural est un **placeholder**. Il ne faut pas le présenter comme une reproduction du Pas-de-Calais. Les coordonnées du joueur sont pour l'instant une conversion locale approximative autour de 50.48 N, 2.28 E.
+Le relief est maintenant demandé au service altimétrique de la Géoplateforme IGN avec la ressource `ign_rge_alti_wld`. Le client échantillonne une grille de 33 × 33 points par chunk de 256 m, construit un maillage Three.js et conserve uniquement les chunks proches du joueur. Les coordonnées restent ancrées autour de 50.48 N, 2.28 E.
 
 ## Architecture cible
 

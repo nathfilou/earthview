@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 export function createPlayer(scene, camera, domElement, world) {
-  const position = new THREE.Vector3(0, 0, 8);
+  const position = new THREE.Vector3(0, 0, 0);
   const velocity = new THREE.Vector3();
   const keys = new Set();
   const yaw = { value: Math.PI };

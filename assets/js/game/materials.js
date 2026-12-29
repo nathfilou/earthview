@@ -153,9 +153,21 @@ export function getBuildingMaterials(wallKind, roofKind) {
   wall.repeat.set(1, 1);
   roof.repeat.set(1, 1);
   wall.anisotropy = roof.anisotropy = 16;
+  const roofBump = roof.clone();
+  roofBump.colorSpace = THREE.NoColorSpace;
+  roofBump.needsUpdate = true;
+  const wallBump = wall.clone();
+  wallBump.colorSpace = THREE.NoColorSpace;
+  wallBump.needsUpdate = true;
   return [
-    new THREE.MeshStandardMaterial({ map: roof, roughness: 0.88, metalness: 0.02, side: THREE.DoubleSide }),
-    new THREE.MeshStandardMaterial({ map: wall, roughness: 0.94, metalness: 0, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({
+      map: roof, bumpMap: roofBump, bumpScale: roofKind === "tile" || roofKind === "slate" ? 0.12 : 0.045,
+      roughness: 0.9, metalness: 0.02, side: THREE.DoubleSide
+    }),
+    new THREE.MeshStandardMaterial({
+      map: wall, bumpMap: wallBump, bumpScale: wallKind === "brick" || wallKind === "stone" ? 0.075 : 0.035,
+      roughness: 0.94, metalness: 0, side: THREE.DoubleSide
+    })
   ];
 }
 

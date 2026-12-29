@@ -164,7 +164,7 @@ function makeRoadGeometry(feature, world) {
 }
 
 function mergeGeometries(geometries) {
-  const positions = [], normals = [], indices = [];
+  const positions = [], normals = [], indices = [], groups = [];
   let offset = 0;
   for (const source of geometries) {
     const geometry = source.index ? source.toNonIndexed() : source;
@@ -173,6 +173,13 @@ function mergeGeometries(geometries) {
       positions.push(p.getX(i), p.getY(i), p.getZ(i));
       normals.push(n.getX(i), n.getY(i), n.getZ(i));
       indices.push(offset + i);
+    }
+    if (geometry.groups?.length) {
+      for (const part of geometry.groups) groups.push({
+        start: offset + part.start, count: part.count, materialIndex: part.materialIndex
+      });
+    } else {
+      groups.push({ start: offset, count: p.count, materialIndex: 0 });
     }
     offset += p.count;
     if (geometry !== source) geometry.dispose();
@@ -183,6 +190,7 @@ function mergeGeometries(geometries) {
   merged.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   merged.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   merged.setIndex(indices);
+  for (const part of groups) merged.addGroup(part.start, part.count, part.materialIndex);
   merged.computeBoundingSphere();
   return merged;
 }

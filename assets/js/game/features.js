@@ -57,8 +57,18 @@ async function fetchOsm(bbox, signal) {
   const query = "[out:json][timeout:18];(" +
     'way["landuse"](' + box + ');' +
     'way["natural"~"^(wood|scrub|water|wetland|heath)$"](' + box + ');' +
-    'way["leisure"~"^(park|garden|golf_course|pitch|cemetery)$"](' + box + ');' +
+    'way["leisure"~"^(park|garden|golf_course|pitch|cemetery|playground)$"](' + box + ');' +
+    'way["waterway"](' + box + ');' +
+    'way["highway"~"^(footway|path|cycleway|pedestrian|steps|track|service)$"](' + box + ');' +
+    'way["barrier"~"^(hedge|fence|wall)$"](' + box + ');' +
+    'way["power"="line"](' + box + ');' +
     'way["railway"~"^(rail|tram|subway|light_rail)$"](' + box + ');' +
+    'node["natural"="tree"](' + box + ');' +
+    'node["entrance"](' + box + ');' +
+    'node["highway"~"^(bus_stop|street_lamp|crossing|traffic_signals)$"](' + box + ');' +
+    'node["railway"~"^(station|halt|tram_stop)$"](' + box + ');' +
+    'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking)$"](' + box + ');' +
+    'node["public_transport"="platform"](' + box + ');' +
     'node["name"]["amenity"](' + box + ');' +
     'node["name"]["shop"](' + box + ');' +
     'node["name"]["tourism"](' + box + ');' +
@@ -331,6 +341,49 @@ function makeAreaGeometry(feature, world, offset = 0.16) {
   return geometries;
 }
 
+function addOsmGeoObjects(group,elements,world) {
+  const paths={p:[],i:[]},water={p:[],i:[]},hedges=[],fences=[],lamps=[],lampHeads=[],benches=[],benchBacks=[],busSigns=[],trees=[];
+  const strip=(target,a,b,width)=>{
+    const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<0.5||len>250)return;
+    const nx=-dz/len*width/2,nz=dx/len*width/2,ya=world.heightAt(a.x,a.z)+0.2,yb=world.heightAt(b.x,b.z)+0.2,s=target.p.length/3;
+    target.p.push(a.x+nx,ya,a.z+nz,a.x-nx,ya,a.z-nz,b.x+nx,yb,b.z+nz,b.x-nx,yb,b.z-nz);
+    target.i.push(s,s+2,s+1,s+2,s+3,s+1);
+  };
+  for(const e of elements){
+    const t=e.tags||{};
+    if(e.type==="way"&&Array.isArray(e.geometry)&&e.geometry.length>1){
+      const pts=e.geometry.map(p=>toLocal([p.lon,p.lat]));
+      if(t.waterway){const w=parseFloat(t.width)||(["river","canal"].includes(t.waterway)?5:t.waterway==="stream"?1.5:0.8);for(let i=1;i<pts.length;i++)strip(water,pts[i-1],pts[i],Math.min(18,w));}
+      if(t.highway&&["footway","path","cycleway","pedestrian","steps","track","service"].includes(t.highway)){const w=parseFloat(t.width)||(t.highway==="cycleway"?2.2:t.highway==="service"?2.8:1.35);for(let i=1;i<pts.length;i++)strip(paths,pts[i-1],pts[i],w);}
+      if(t.barrier==="hedge"||t.barrier==="fence"||t.barrier==="wall"){
+        for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<1||len>100)continue;const count=Math.ceil(len/(t.barrier==="hedge"?1.8:2.5)),angle=Math.atan2(dx,dz);
+          for(let n=0;n<count;n++){const q=(n+0.5)/count,x=a.x+dx*q,z=a.z+dz*q,y=world.heightAt(x,z),hedge=t.barrier==="hedge";
+            const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y+(hedge?0.65:0.7),z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle),new THREE.Vector3(hedge?1.9:2.5,hedge?1.3:1.4,hedge?0.75:0.09));
+            (hedge?hedges:fences).push(m);
+          }
+        }
+      }
+    }
+    if(e.type==="node"){
+      const p=toLocal([e.lon,e.lat]),y=world.heightAt(p.x,p.z);
+      const box=(h,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+h,p.z),new THREE.Quaternion(),new THREE.Vector3(sx,sy,sz));
+      if(t.highway==="street_lamp"){lamps.push(box(2.4,.07,4.8,.07));lampHeads.push(box(4.85,.38,.13,.2));}
+      if(t.highway==="bus_stop"||t.public_transport==="platform")busSigns.push(box(1.9,.38,.45,.08));
+      if(t.amenity==="bench"){benches.push(box(.48,1.55,.12,.48));benchBacks.push(box(.92,1.55,.65,.12));}
+      if(t.natural==="tree")trees.push({x:p.x,z:p.z,h:Math.max(3,Math.min(18,parseFloat(t.height)||7)),r:Math.max(1.1,Math.min(5,(parseFloat(t.diameter_crown)||4)/2))});
+    }
+  }
+  const surface=(data,color,roughness=1)=>{if(!data.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(data.p,3));g.setIndex(data.i);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness,side:THREE.DoubleSide}));m.frustumCulled=false;m.receiveShadow=true;group.add(m);};
+  const instances=(matrices,color)=>{if(!matrices.length)return;const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color,roughness:.88}),matrices.length);matrices.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;m.castShadow=true;group.add(m);};
+  surface(paths,0xaaa79c);surface(water,0x427f98,.22);
+  instances(hedges,0x365a34);instances(fences,0x77766c);instances(lamps,0x4c5556);instances(lampHeads,0xd1cdb8);instances(busSigns,0x477b9a);instances(benches,0x72583d);instances(benchBacks,0x72583d);
+  if(trees.length){const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.2,1,6),new THREE.MeshStandardMaterial({color:0x59432e}),trees.length),crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x42633d,roughness:1}),trees.length);
+    trees.forEach((v,i)=>{const base=world.heightAt(v.x,v.z);trunk.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.42,v.z),new THREE.Quaternion(),new THREE.Vector3(1,v.h*.84,1)));crown.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.78,v.z),new THREE.Quaternion(),new THREE.Vector3(v.r,v.h*.42,v.r)));});
+    trunk.instanceMatrix.needsUpdate=true;crown.instanceMatrix.needsUpdate=true;trunk.castShadow=true;crown.castShadow=true;group.add(trunk,crown);
+  }
+  for(const e of elements){if(e.type==="way"&&e.tags?.power==="line"&&Array.isArray(e.geometry)){const pts=e.geometry.map(p=>{const v=toLocal([p.lon,p.lat]);return new THREE.Vector3(v.x,world.heightAt(v.x,v.z)+7,v.z);});if(pts.length>1){const g=new THREE.BufferGeometry().setFromPoints(pts),line=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x343b3c}));line.frustumCulled=false;group.add(line);}}}
+}
+
 function makeOsmLandcover(group, elements, world) {
   const buckets = new Map();
   for (const element of elements) {
@@ -348,6 +401,8 @@ function makeOsmLandcover(group, elements, world) {
     else if (natural === "water" || tags.water) color = 0x3f7488;
     else if (["industrial", "commercial", "retail", "construction", "quarry"].includes(landuse)) color = 0x777b77;
     else if (leisure === "pitch") color = 0x4f7747;
+    else if (leisure === "playground") color = 0x8b8469;
+    else if (tags.amenity === "parking" || landuse === "garages") color = 0x777a78;
     else if (leisure === "cemetery") color = 0x50694d;
     if (color === null) continue;
     const coordinates = element.geometry.map(point => [point.lon, point.lat]);
@@ -659,6 +714,7 @@ function buildScene(features, roads, vegetation, water, streams, trees, osmEleme
   }
   addWindowInstances(group, features, world);
   addTreeInstances(group, trees, world);
+  addOsmGeoObjects(group, osmElements, world);
   makeOsmLandcover(group, osmElements, world);
   addOsmRailways(group, osmElements, world);
 

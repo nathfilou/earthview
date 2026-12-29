@@ -14,7 +14,7 @@ La France est la première zone de qualité maximale, mais le système doit êtr
 | IGN BD TOPO Express | Éditions plus fréquentes pour suivre les évolutions | À étudier | [IGN](https://geoservices.ign.fr/bdtopo) |
 | IGN BD TOPO Différentiel | Changements géométriques et attributaires entre éditions | À étudier | [IGN](https://geoservices.ign.fr/bdtopo) |
 | IGN BD ORTHO | Orthophotos aériennes RGB / infrarouge selon campagnes | WMTS actif ; acquisition locale non effectuée | [IGN](https://geoservices.ign.fr/bdortho) |
-| IGN RGE ALTI | Modèle numérique de terrain, relief et pentes | API d’altitude ponctuelle active ; MNT raster complet à intégrer au terrain 3D | [IGN](https://geoservices.ign.fr/rgealti) |
+| IGN RGE ALTI | Modèle numérique de terrain, relief et pentes | API d’altitude ponctuelle active ; grille d’altitudes RGE ALTI utilisée pour générer les chunks de terrain 3D à la demande | [IGN](https://geoservices.ign.fr/rgealti) |
 | IGN LiDAR HD | Nuages de points 3D, terrain, végétation, toitures et structures visibles selon couverture | Priorité haute, à acquérir | [IGN](https://geoservices.ign.fr/lidarhd) |
 | IGN BD FORÊT | Essences et peuplements forestiers | À étudier | [Catalogue IGN](https://geoservices.ign.fr/) |
 | IGN OCS GE / CoSIA | Occupation du sol détaillée : bâti, végétation, routes, sols artificialisés | À étudier, couverture variable | [Catalogue IGN](https://geoservices.ign.fr/) |
@@ -163,3 +163,19 @@ Le catalogue n'affirme donc pas que chaque source est déjà disponible dans le 
 
 
 La recherche d'adresses utilise désormais la **Base Adresse Nationale (BAN)** en priorité pour la France, avec Photon comme repli lorsque la BAN ne renvoie aucun résultat. La BAN ne remplace pas le géocodeur mondial.
+
+
+## 11. Terrain réel RGE ALTI branché au moteur
+
+Le moteur Three.js interroge le service altimétrique IGN avec la ressource `ign_rge_alti_wld` (RGE ALTI). Pour chaque chunk de 256 m, le navigateur envoie une grille de 33 × 33 coordonnées géographiques via POST, puis construit un maillage de terrain à partir des altitudes reçues.
+
+- Chargement initial des 9 chunks autour du joueur, puis déplacement de la fenêtre de streaming avec le joueur.
+- Les chunks éloignés sont retirés de la scène et leurs buffers GPU sont libérés.
+- Une seule file de requêtes sérialisée avec temporisation limite la pression sur le service.
+- Aucun MNT n'est stocké dans le dépôt ou sur le VPS ; les altitudes sont récupérées directement par le navigateur.
+- La résolution du maillage de jeu est ici de 8 m entre échantillons : c'est un compromis initial de performance, pas la résolution native complète du RGE ALTI.
+- Le terrain est ancré autour de 50.48° N, 2.28° E pour le secteur pilote. Le référentiel géographique est ensuite converti en coordonnées locales métriques.
+
+La documentation IGN indique que l'API altimétrique accepte des appels POST multi-points et que la ressource `ign_rge_alti_wld` correspond au RGE ALTI. L'API est limitée à 5 requêtes par seconde par adresse IP. Le client limite volontairement sa cadence. Voir la [documentation officielle du calcul altimétrique](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/calcul-altimetrique/).
+
+**À valider dans le navigateur :** CORS du service, format exact de la réponse selon la ressource, temps de réponse et qualité du maillage. L'intégration est committée mais n'a pas encore été testée dans une session de jeu réelle.

@@ -1,0 +1,41 @@
+{
+  "id": "fr-62",
+  "name": "Pas-de-Calais",
+  "country": "FR",
+  "countryName": "France",
+  "adminLevel": 4,
+  "inseeDepartmentCode": "62",
+  "region": "Hauts-de-France",
+  "regionInseeCode": "32",
+  "geometry": {
+    "source": "IGN ADMIN EXPRESS COG",
+    "featureCode": "62",
+    "downloaded": false,
+    "bbox": null,
+    "note": "Ne pas saisir de bbox approximative : extraire la géométrie officielle du département depuis ADMIN EXPRESS."
+  },
+  "storage": {
+    "earthViewHardLimitBytes": 15000000000,
+    "pilotRawMaxBytes": 1500000000,
+    "pilotProcessedMaxBytes": 2500000000,
+    "singleImportMaxBytes": 500000000,
+    "minimumFreeOnVolumeBytes": 5000000000
+  },
+  "acquisition": {
+    "automaticDownload": false,
+    "downloadWholeDepartmentRasters": false,
+    "downloadWholeDepartmentLidar": false,
+    "allowRemoteStreaming": true,
+    "requireLicenseReview": true,
+    "requireSizeCheck": true,
+    "requireChecksum": true
+  },
+  "priority": [
+    "admin-express-boundary",
+    "bd-topo-buildings-roads-hydrography",
+    "osm-transport-buildings-poi",
+    "rge-alti-terrain",
+    "bd-ortho-imagery-remote-first",
+    "lidar-hd-small-selected-tiles-only"
+  ]
+}

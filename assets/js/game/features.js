@@ -86,14 +86,6 @@ function buildingMaterialKinds(properties) {
   };
 }
 
-function buildingColor(properties) {
-  const usage = String(properties.usage_1 ?? properties.USAGE_1 ?? properties.nature ?? properties.NATURE ?? "").toLowerCase();
-  if (usage.includes("industri") || usage.includes("activité")) return 0x777b79;
-  if (usage.includes("commercial") || usage.includes("service")) return 0x9b8c79;
-  if (usage.includes("agricol")) return 0x9b916f;
-  return 0xb5a58e;
-}
-
 function makeBuildingGeometry(feature, world) {
   const properties = feature.properties || {};
   const height = buildingHeight(properties);

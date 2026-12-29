@@ -125,3 +125,38 @@ Aucune source n'est « libre pour tout » par défaut. Les licences de plusieurs
 - [Copernicus Land Monitoring Service](https://documentation.dataspace.copernicus.eu/Data/CopernicusServices/CLMS.html)
 - [ESA WorldCover — accès et licence](https://esa-worldcover.org/en/data-access)
 - [Copernicus DEM](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
+
+
+## 9. Intégrations réellement actives dans EarthView
+
+Les intégrations ci-dessous sont des appels distants : elles ne téléchargent pas de base complète sur le serveur.
+
+| Source | Endpoint / couche | Usage réellement implémenté | Limite actuelle |
+|---|---|---|---|
+| BD TOPO bâtiments | WFS 2.0 `BDTOPO_V3:batiment` | Empreintes et extrusion 3D avec attribut `hauteur`, requête par BBOX | Chargement à partir du zoom 12 ; 1 800 objets max par requête |
+| BD TOPO routes | WFS 2.0 `BDTOPO_V3:troncon_de_route` | Réseau routier vectoriel à la demande | Pas encore de routage ni de trafic |
+| BD TOPO cours d'eau | WFS 2.0 `BDTOPO_V3:cours_d_eau` | Réseau hydrographique vectoriel | Affichage 2D |
+| BD TOPO végétation | WFS 2.0 `BDTOPO_V3:zone_de_vegetation` | Polygones de végétation, activation manuelle | Pas encore de détail d'essences |
+| RGE ALTI | API altimétrie `resource=ign_rge_alti_wld` | Altitude ponctuelle au centre de la caméra | Ce n'est pas encore le MNT complet utilisé pour le terrain 3D |
+| IGN pentes | WMTS `ELEVATION.SLOPES` | Surcouche raster de pentes activable | Visualisation, pas géométrie de terrain |
+| Plan IGN v2 / BD ORTHO / Cadastre | WMTS Géoplateforme | Fonds et parcelles à la demande | Couverture, échelle et millésime selon service |
+
+### Endpoints IGN utilisés
+
+- WFS : `https://data.geopf.fr/wfs/ows` ; requêtes WFS 2.0 en `CRS:84`, avec BBOX et sortie GeoJSON.
+- Altimétrie : `https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json`.
+- WMTS : `https://data.geopf.fr/wmts`.
+
+Les requêtes BD TOPO sont retardées après le déplacement de la carte, annulées lorsqu'une nouvelle emprise arrive et désactivées sous le zoom 12. Cela limite les transferts et évite de charger la France entière. Le plafond de 1 800 objets par classe peut tronquer les secteurs très denses : une vraie diffusion de production devra utiliser des tuiles vectorielles découpées et mises en cache.
+
+## 10. Sources cataloguées mais non intégrées au rendu
+
+- **LiDAR HD** : données classées au format LAZ/COPC. L'IGN décrit des dalles de 1 km² pouvant peser environ 500 Mo à 2 Go chacune ; aucune récupération automatique n'est lancée. Sélectionner une dalle seulement après contrôle de la couverture et du budget disque.
+- **BD FORÊT, CoSIA et OCS GE** : disponibles comme référentiels d'occupation du sol, mais pas encore transformés en couches de rendu EarthView.
+- **BDNB** : enrichissement sémantique du bâtiment à connecter après contrôle des identifiants, de la couverture et de la licence.
+- **BAN** : géocodage/adresses ; le prototype utilise encore Photon pour la recherche.
+- **Géorisques, Hub'Eau/Sandre et transport.data.gouv.fr** : sources thématiques recensées, endpoints et couches à sélectionner avant affichage.
+- **Copernicus DEM, ESA WorldCover, Sentinel-1/2, CAMS, FIRMS, Copernicus Marine et GEBCO** : socle mondial et environnemental candidat ; pas encore branché au moteur.
+- **Mapillary et KartaView** : images de rue soumises à des conditions spécifiques ; aucune image ni géométrie de façade n'est aspirée automatiquement.
+
+Le catalogue n'affirme donc pas que chaque source est déjà disponible dans le jeu. Les états sont distingués dans `config/data-sources.json`. Les sources distantes actives n'occupent pas le quota local de 15 Go hors cache temporaire du navigateur ou des fournisseurs.

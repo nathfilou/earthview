@@ -38,14 +38,15 @@ export function createWeather(scene) {
   scene.add(precipitation);
 
   let weather = { temperature: null, apparent: null, rain: 0, snow: 0, clouds: 0, wind: 0, direction: 0, code: -1 };
-  let lastFetch = 0, lastLat = NaN, lastLon = NaN, pending = false, disposed = false;
+  let lastFetch = 0, lastAttempt = 0, lastLat = NaN, lastLon = NaN, pending = false, disposed = false;
   let windX = 0, windZ = 0;
 
   async function refresh(position) {
     const lat = ANCHOR.lat + position.z / 111320;
     const lon = ANCHOR.lon + position.x / (111320 * Math.cos(ANCHOR.lat * Math.PI / 180));
-    if (pending || (Date.now()-lastFetch < 600000 && Math.hypot((lat-lastLat)*111320,(lon-lastLon)*70000) < 1500)) return;
+    if (pending || Date.now()-lastAttempt < 60000 || (Date.now()-lastFetch < 600000 && Math.hypot((lat-lastLat)*111320,(lon-lastLon)*70000) < 1500)) return;
     pending = true;
+    lastAttempt = Date.now();
     const params = new URLSearchParams({
       latitude: lat.toFixed(5), longitude: lon.toFixed(5),
       current: "temperature_2m,apparent_temperature,precipitation,rain,showers,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m",

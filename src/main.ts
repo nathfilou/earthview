@@ -117,15 +117,17 @@ function setRoadsVisible(visible: boolean) {
 map.on("load", () => {
   addTerrain();
   addBuildings();
-  setRoadsVisible(true);
+  setBuildingsVisible(document.querySelector<HTMLInputElement>("#buildings-toggle")?.checked ?? true);
+  setRoadsVisible(document.querySelector<HTMLInputElement>("#roads-toggle")?.checked ?? true);
   statusElement.textContent = "Données cartographiques connectées";
-  setPlace("France", ...FRANCE.center.slice().reverse() as [number, number]);
+  setPlace("France", FRANCE.center[0], FRANCE.center[1]);
   notify("Le monde réel est chargé. Zoomez pour découvrir les bâtiments 3D.");
 });
 
 map.on("style.load", () => {
   if (document.querySelector<HTMLInputElement>("#terrain-toggle")?.checked) addTerrain();
   if (document.querySelector<HTMLInputElement>("#buildings-toggle")?.checked) addBuildings();
+  setBuildingsVisible(document.querySelector<HTMLInputElement>("#buildings-toggle")?.checked ?? true);
 });
 
 map.on("error", (event) => {

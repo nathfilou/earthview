@@ -1,8 +1,11 @@
 import * as THREE from "three";
 import { getSurfaceTexture } from "./materials.js";
 
+const groundTexture = getSurfaceTexture("grass");
+groundTexture.repeat.set(24, 24);
+groundTexture.anisotropy = 16;
+
 const API = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json";
-const ORTHO_WMS = "https://data.geopf.fr/wms-r/wms";
 const RESOURCE = "ign_rge_alti_wld";
 const CHUNK_SIZE = 256;
 const GRID = 64;
@@ -20,81 +23,17 @@ function updateTerrainStatus() {
   const ready = [...chunks.values()].filter(c => c.status === "ready").length;
   const pending = [...chunks.values()].filter(c => c.status === "loading").length;
   const errors = [...chunks.values()].filter(c => c.status === "error").length;
-  const photos = [...chunks.values()].filter(c => c.imagery === "ready").length;
-  const photosLoading = [...chunks.values()].filter(c => c.imagery === "loading").length;
-  const photosError = [...chunks.values()].filter(c => c.imagery === "error").length;
-  if (ready && photos) statusNode.textContent = "Relief IGN : " + ready + " tuiles · orthophotos réelles : " + photos + " chargées";
-  else if (ready && photosLoading) statusNode.textContent = "Relief IGN chargé · téléchargement des photos aériennes IGN…";
-  else if (ready && photosError) statusNode.textContent = "Relief IGN chargé · photos aériennes IGN indisponibles";
-  else if (ready) statusNode.textContent = "Relief IGN : " + ready + " tuiles · orthophotos en attente";
+  if (ready) statusNode.textContent = "Relief IGN RGE ALTI · " + ready + " tuiles · sol naturel détaillé";
   else if (pending) statusNode.textContent = "Téléchargement du relief IGN… (" + pending + " en cours)";
   else if (errors) statusNode.textContent = lastTerrainMessage + " · " + errors + " erreur(s)";
 }
 
 function tileKey(x, z) { return x + ":" + z; }
 
-function loadOrthophoto(tx, tz, state) {
-  const centerX = tx * CHUNK_SIZE, centerZ = tz * CHUNK_SIZE;
-  const longitudeScale = 111320 * Math.cos(ANCHOR.lat * Math.PI / 180);
-  const lonMin = ANCHOR.lon + (centerX - CHUNK_SIZE / 2) / longitudeScale;
-  const lonMax = ANCHOR.lon + (centerX + CHUNK_SIZE / 2) / longitudeScale;
-  const latMin = ANCHOR.lat + (centerZ - CHUNK_SIZE / 2) / 111320;
-  const latMax = ANCHOR.lat + (centerZ + CHUNK_SIZE / 2) / 111320;
-  const layers = ["ORTHOIMAGERY.ORTHOPHOTOS", "HR.ORTHOIMAGERY.ORTHOPHOTOS"];
-
-  function requestLayer(index) {
-    if (index >= layers.length || chunks.get(tileKey(tx, tz)) !== state || !state.mesh) return;
-    const params = new URLSearchParams({
-      SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap",
-      LAYERS: layers[index], STYLES: "", CRS: "CRS:84",
-      BBOX: [lonMin, latMin, lonMax, latMax].join(","),
-      WIDTH: "1536", HEIGHT: "1536", FORMAT: "image/jpeg",
-      BGCOLOR: "0xFFFFFF", TRANSPARENT: "FALSE", EXCEPTIONS: "application/vnd.ogc.se_inimage"
-    });
-    const texture = new THREE.TextureLoader().load(
-      ORTHO_WMS + "?" + params.toString(),
-      loaded => {
-        if (chunks.get(tileKey(tx, tz)) !== state || !state.mesh) {
-          loaded.dispose();
-          return;
-        }
-        loaded.colorSpace = THREE.SRGBColorSpace;
-        loaded.wrapS = THREE.ClampToEdgeWrapping;
-        loaded.wrapT = THREE.ClampToEdgeWrapping;
-        loaded.minFilter = THREE.LinearMipmapLinearFilter;
-        loaded.magFilter = THREE.LinearFilter;
-        loaded.generateMipmaps = true;
-        loaded.anisotropy = 12;
-        loaded.needsUpdate = true;
-        state.texture = loaded;
-        state.mesh.material.map = loaded;
-        state.mesh.material.color.set(0xffffff);
-        state.mesh.material.map.colorSpace = THREE.SRGBColorSpace;
-        state.mesh.material.map.anisotropy = 12;
-        state.mesh.material.needsUpdate = true;
-        state.imagery = "ready";
-        updateTerrainStatus();
-      },
-      undefined,
-      error => {
-        texture.dispose();
-        if (index + 1 < layers.length) requestLayer(index + 1);
-        else {
-          state.imagery = "error";
-          console.warn("EarthView orthophoto IGN indisponible", error);
-          updateTerrainStatus();
-        }
-      }
-    );
-    state.texture = texture;
-  }
-  requestLayer(0);
-}
-
 function makeFallback() {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(1800, 1800),
-    new THREE.MeshBasicMaterial({ map: getSurfaceTexture("grass"), color: 0xffffff, fog: true, toneMapped: false })
+    new THREE.MeshBasicMaterial({ map: groundTexture, color: 0xffffff, fog: true, toneMapped: false })
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = -1;
@@ -185,8 +124,6 @@ async function pumpQueue(scene) {
       state.elevations = elevations;
       state.mesh = makeTerrainMesh(item.tx, item.tz, elevations);
       scene.add(state.mesh);
-      state.imagery = "loading";
-      loadOrthophoto(item.tx, item.tz, state);
       state.status = "ready";
       if (fallback) { scene.remove(fallback); fallback.geometry.dispose(); fallback.material.dispose(); fallback = null; }
       updateTerrainStatus();
@@ -222,7 +159,7 @@ export function createWorld(scene) {
       const tx = centerX + dx, tz = centerZ + dz, key = tileKey(tx, tz);
       const existing = chunks.get(key);
       if (!existing) {
-        chunks.set(key, { status: "queued", mesh: null, elevations: null, imagery: "pending" });
+        chunks.set(key, { status: "queued", mesh: null, elevations: null });
         queue.push({ tx, tz, distance: dx * dx + dz * dz });
       } else if (existing.status === "error") {
         existing.status = "queued";
@@ -237,7 +174,6 @@ export function createWorld(scene) {
           scene.remove(chunk.mesh);
           chunk.mesh.geometry.dispose();
           chunk.mesh.material.dispose();
-          if (chunk.texture) chunk.texture.dispose();
         }
         chunks.delete(key);
       }
@@ -268,7 +204,6 @@ export function createWorld(scene) {
         chunk.mesh.geometry.dispose();
         chunk.mesh.material.dispose();
       }
-      if (chunk.texture) chunk.texture.dispose();
     }
     chunks.clear();
     if (fallback) {

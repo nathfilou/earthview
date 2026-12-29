@@ -653,11 +653,11 @@ function mergeGeometries(geometries, rebuildBuildingUVs = false) {
       const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
       const nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
       if (Math.abs(ny) > 0.7) {
-        uvValues[i * 2] = x / 5;
-        uvValues[i * 2 + 1] = z / 5;
+        uvValues[i * 2] = x / 2;
+        uvValues[i * 2 + 1] = z / 2;
       } else {
-        uvValues[i * 2] = (Math.abs(nx) > Math.abs(nz) ? z : x) / 5;
-        uvValues[i * 2 + 1] = y / 3;
+        uvValues[i * 2] = (Math.abs(nx) > Math.abs(nz) ? z : x) / 2;
+        uvValues[i * 2 + 1] = y / 2.5;
       }
     }
     merged.setAttribute("uv", new THREE.Float32BufferAttribute(uvValues, 2));

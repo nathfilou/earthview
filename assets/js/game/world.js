@@ -24,33 +24,40 @@ function loadOrthophoto(tx, tz, state) {
   const lonMax = ANCHOR.lon + (centerX + CHUNK_SIZE / 2) / longitudeScale;
   const latMin = ANCHOR.lat + (centerZ - CHUNK_SIZE / 2) / 111320;
   const latMax = ANCHOR.lat + (centerZ + CHUNK_SIZE / 2) / 111320;
-  const params = new URLSearchParams({
-    SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap",
-    LAYERS: "HR.ORTHOIMAGERY.ORTHOPHOTOS", STYLES: "",
-    CRS: "CRS:84", BBOX: [lonMin, latMin, lonMax, latMax].join(","),
-    WIDTH: "512", HEIGHT: "512", FORMAT: "image/jpeg", VERSION: "1.3.0"
-  });
-  const texture = new THREE.TextureLoader().load(
-    ORTHO_WMS + "?" + params.toString(),
-    loaded => {
-      if (chunks.get(tileKey(tx, tz)) !== state || !state.mesh) {
-        loaded.dispose();
-        return;
+  const layers = ["HR.ORTHOIMAGERY.ORTHOPHOTOS", "ORTHOIMAGERY.ORTHOPHOTOS"];
+
+  function requestLayer(index) {
+    if (index >= layers.length || chunks.get(tileKey(tx, tz)) !== state || !state.mesh) return;
+    const params = new URLSearchParams({
+      SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap",
+      LAYERS: layers[index], STYLES: "", CRS: "CRS:84",
+      BBOX: [lonMin, latMin, lonMax, latMax].join(","),
+      WIDTH: "512", HEIGHT: "512", FORMAT: "image/jpeg"
+    });
+    const texture = new THREE.TextureLoader().load(
+      ORTHO_WMS + "?" + params.toString(),
+      loaded => {
+        if (chunks.get(tileKey(tx, tz)) !== state || !state.mesh) {
+          loaded.dispose();
+          return;
+        }
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.anisotropy = 4;
+        state.texture = loaded;
+        state.mesh.material.map = loaded;
+        state.mesh.material.color.set(0xffffff);
+        state.mesh.material.needsUpdate = true;
+      },
+      undefined,
+      error => {
+        texture.dispose();
+        if (index + 1 < layers.length) requestLayer(index + 1);
+        else console.warn("EarthView orthophoto IGN indisponible", error);
       }
-      loaded.colorSpace = THREE.SRGBColorSpace;
-      loaded.anisotropy = 4;
-      state.texture = loaded;
-      state.mesh.material.map = loaded;
-      state.mesh.material.color.set(0xffffff);
-      state.mesh.material.needsUpdate = true;
-    },
-    undefined,
-    error => {
-      console.warn("EarthView orthophoto IGN indisponible", error);
-      texture.dispose();
-    }
-  );
-  state.texture = texture;
+    );
+    state.texture = texture;
+  }
+  requestLayer(0);
 }
 
 function makeFallback() {

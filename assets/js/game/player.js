@@ -8,6 +8,8 @@ export function createPlayer(scene, camera, domElement, world) {
   let pitch = -0.28;
   let mode = "first";
   let isLocked = false;
+  let dragging = false;
+  let lastMouseX = 0, lastMouseY = 0;
   const body = new THREE.Group();
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.72, 4, 8), new THREE.MeshStandardMaterial({ color: 0x526d61, roughness: 0.88 }));
   torso.position.y = 1.05;
@@ -23,14 +25,21 @@ export function createPlayer(scene, camera, domElement, world) {
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("keyup", onKeyUp);
   const onMouseMove = event => {
-    if (!isLocked) return;
-    yaw.value -= event.movementX * 0.0022;
-    pitch = THREE.MathUtils.clamp(pitch - event.movementY * 0.0018, -1.35, 1.2);
+    if (!isLocked && !dragging) return;
+    const dx = isLocked ? event.movementX : event.clientX - lastMouseX;
+    const dy = isLocked ? event.movementY : event.clientY - lastMouseY;
+    yaw.value -= dx * 0.0022;
+    pitch = THREE.MathUtils.clamp(pitch - dy * 0.0018, -1.35, 1.2);
+    lastMouseX = event.clientX; lastMouseY = event.clientY;
   };
   document.addEventListener("mousemove", onMouseMove);
+  const onMouseDown = event => { if (!isLocked && event.button === 0) { dragging = true; lastMouseX = event.clientX; lastMouseY = event.clientY; } };
+  const stopDragging = () => { dragging = false; };
+  domElement.addEventListener("mousedown", onMouseDown);
+  document.addEventListener("mouseup", stopDragging);
   function update(dt, collides = () => false) {
     const forward = new THREE.Vector3(-Math.sin(yaw.value), 0, -Math.cos(yaw.value));
-    const right = new THREE.Vector3(Math.cos(yaw.value), 0, -Math.sin(yaw.value));
+    const right = new THREE.Vector3(-Math.cos(yaw.value), 0, Math.sin(yaw.value));
     const direction = new THREE.Vector3();
     if (keys.has("KeyW") || keys.has("ArrowUp")) direction.add(forward);
     if (keys.has("KeyS") || keys.has("ArrowDown")) direction.sub(forward);
@@ -78,11 +87,22 @@ export function createPlayer(scene, camera, domElement, world) {
     position, update, get mode() { return mode; }, get isLocked() { return isLocked; },
     set isLocked(value) { isLocked = value; },
     toggleCamera() { mode = mode === "first" ? "third" : "first"; },
-    requestPointerLock() { domElement.requestPointerLock?.(); },
+    async requestPointerLock() {
+      try {
+        const result = domElement.requestPointerLock?.();
+        if (result && typeof result.then === "function") await result;
+        return true;
+      } catch (error) {
+        console.warn("EarthView : Pointer Lock indisponible, contrôle par glissement activé.", error);
+        return false;
+      }
+    },
     dispose() {
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("keyup", onKeyUp);
       document.removeEventListener("mousemove", onMouseMove);
+      domElement.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("mouseup", stopDragging);
       scene.remove(body);
       torso.geometry.dispose();
       torso.material.dispose();

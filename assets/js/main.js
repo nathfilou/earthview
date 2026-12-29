@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { createMap } from "./map.js";
-import { setTerrain, setBuildings, setRoads, addPilotBoundary } from "./layers.js";
+import { setTerrain, setBuildings, setRoads, addPilotBoundary, addIgnBasemaps, setBasemap } from "./layers.js";
 import { setupControls } from "./controls.js";
 import { setupSearch } from "./search.js";
 import { updateWeather } from "./weather.js";
@@ -21,24 +21,37 @@ async function loadPilotArea(map) {
   addPilotBoundary(map, geojson);
   const bounds = new maplibregl.LngLatBounds();
   for (const feature of geojson.features || []) extendCoordinates(bounds, feature.geometry.coordinates);
-  if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: { top: 100, right: 90, bottom: 65, left: 320 }, maxZoom: 9.2, duration: 1300 });
+  if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: { top: 92, right: 40, bottom: 55, left: 310 }, maxZoom: 9.2, duration: 900 });
   $("pilot-name").textContent = "Pas-de-Calais · 62";
   $("pilot-region").textContent = "Hauts-de-France · France";
   $("pilot-boundary-status").textContent = "Limite officielle chargée";
-  $("data-admin").textContent = "API Découpage administratif";
+  $("data-admin").textContent = "API officielle";
   setPlace("Pas-de-Calais (62)", ...CONFIG.home.center);
+}
+function setupBasemapControls(map) {
+  const buttons = [...document.querySelectorAll("[data-map-style]")];
+  for (const button of buttons) button.addEventListener("click", () => {
+    const mode = button.dataset.mapStyle;
+    setBasemap(map, mode);
+    buttons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+    $("map-source").textContent = mode === "plan" ? "IGN · Plan" : mode === "ortho" ? "IGN · BD ORTHO" : "OpenStreetMap";
+  });
 }
 try {
   const map = createMap();
   map.on("load", async () => {
-    setTerrain(map, $("terrain-toggle").checked); setBuildings(map, $("buildings-toggle").checked); setRoads(map, $("roads-toggle").checked);
-    status.textContent = "Chargement du secteur pilote…";
-    try { await loadPilotArea(map); status.textContent = "Pas-de-Calais · données connectées"; notify("Secteur pilote du Pas-de-Calais chargé."); }
-    catch (error) { console.warn("EarthView pilot area", error); status.textContent = "Carte chargée · limite du secteur indisponible"; notify("La carte fonctionne, mais la limite du département n'a pas répondu."); }
+    setTerrain(map, $("terrain-toggle").checked);
+    setBuildings(map, $("buildings-toggle").checked);
+    setRoads(map, $("roads-toggle").checked);
+    addIgnBasemaps(map);
+    setupBasemapControls(map);
+    status.textContent = "Chargement des données du secteur…";
+    try { await loadPilotArea(map); status.textContent = "Pas-de-Calais · services connectés"; notify("Limite officielle du Pas-de-Calais chargée."); }
+    catch (error) { console.warn("EarthView pilot area", error); status.textContent = "Carte chargée · limite indisponible"; notify("Le contour administratif n'a pas répondu."); }
     const center = map.getCenter(); updateWeather(center.lat, center.lng);
   });
   map.on("style.load", () => { setTerrain(map, $("terrain-toggle").checked); setBuildings(map, $("buildings-toggle").checked); });
-  map.on("error", event => { if (event.error) { console.warn("EarthView", event.error); status.textContent = "Carte chargée · données partielles"; } });
+  map.on("error", event => { if (event.error) { console.warn("EarthView", event.error); status.textContent = "Carte chargée · certaines sources sont indisponibles"; } });
   map.on("moveend", () => { const center = map.getCenter(); setCoords(center.lng, center.lat); updateWeather(center.lat, center.lng); });
   map.on("click", event => {
     const feature = map.queryRenderedFeatures(event.point).find(item => item.layer.type === "fill-extrusion" || item.layer.id.toLowerCase().includes("building"));

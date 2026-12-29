@@ -68,7 +68,7 @@ document.addEventListener("keydown", event => {
 updateEnvironment();
 setInterval(updateEnvironment, 30000);
 status.textContent = "Monde local chargé · moteur 3D actif";
-$("location-label").textContent = "Pas-de-Calais · France (zone de test)";
+$("location-label").textContent = "Béthune · centre-ville (zone de test)";
 function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);

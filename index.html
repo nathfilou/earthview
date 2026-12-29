@@ -24,6 +24,7 @@
       <label class="toggle-row">Relief 3D<input id="terrain-toggle" type="checkbox" checked><b></b></label>
       <label class="toggle-row">Bâtiments 3D<input id="buildings-toggle" type="checkbox" checked><b></b></label>
       <label class="toggle-row">Routes<input id="roads-toggle" type="checkbox" checked><b></b></label>
+      <label class="toggle-row">Parcelles cadastrales<input id="cadastre-toggle" type="checkbox"><b></b></label>
     </div>
     <section class="weather-card" aria-label="Météo au centre de la carte">
       <div class="section-title">MÉTÉO LOCALE · CENTRE DE LA CARTE</div>
@@ -37,7 +38,7 @@
       <span id="weather-updated" class="weather-updated">En attente des données météo…</span>
       <span class="weather-source">Source : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></span>
     </section>
-    <div class="panel-section"><div class="section-title">DONNÉES DU SECTEUR</div><div class="data-row"><span>Limite</span><strong id="data-admin">En chargement…</strong></div><div class="data-row"><span>Fond actif</span><strong id="map-source">OpenStreetMap</strong></div><div class="data-row"><span>Relief 3D</span><strong>Démo MapLibre</strong></div><div class="data-row"><span>Bâtiments</span><strong>Empreintes OSM</strong></div><div class="data-row"><span>IGN Plan / Ortho</span><strong>Flux WMTS actifs</strong></div><div class="data-row"><span>BD TOPO / LiDAR</span><strong>À ingérer</strong></div></div>
+    <div class="panel-section"><div class="section-title">DONNÉES DU SECTEUR</div><div class="data-row"><span>Limite</span><strong id="data-admin">En chargement…</strong></div><div class="data-row"><span>Fond actif</span><strong id="map-source">OpenStreetMap</strong></div><div class="data-row"><span>Relief 3D</span><strong>Démo MapLibre</strong></div><div class="data-row"><span>Bâtiments</span><strong>Empreintes OSM</strong></div><div class="data-row"><span>IGN Plan / Ortho</span><strong>Flux WMTS actifs</strong></div><div class="data-row"><span>Cadastre</span><strong>Flux WMTS actif</strong></div><div class="data-row"><span>BD TOPO / LiDAR</span><strong>À ingérer</strong></div></div>
     <div class="panel-foot"><span class="live-dot"></span><span id="status">Connexion aux données…</span></div>
   </aside>
   <div class="map-hint">GLISSER POUR TOURNER · MOLETTE POUR ZOOMER · CLIC DROIT POUR INCLINER</div>

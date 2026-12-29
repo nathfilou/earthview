@@ -167,13 +167,13 @@ La recherche d'adresses utilise désormais la **Base Adresse Nationale (BAN)** e
 
 ## 11. Terrain réel RGE ALTI branché au moteur
 
-Le moteur Three.js interroge le service altimétrique IGN avec la ressource `ign_rge_alti_wld` (RGE ALTI). Pour chaque chunk de 256 m, le navigateur envoie une grille de 33 × 33 coordonnées géographiques via POST, puis construit un maillage de terrain à partir des altitudes reçues.
+Le moteur Three.js interroge le service altimétrique IGN avec la ressource `ign_rge_alti_wld` (RGE ALTI). Pour chaque chunk de 256 m, le navigateur envoie une grille de 65 × 65 coordonnées géographiques via POST, puis construit un maillage de terrain à partir des altitudes reçues.
 
 - Chargement initial des 9 chunks autour du joueur, puis déplacement de la fenêtre de streaming avec le joueur.
 - Les chunks éloignés sont retirés de la scène et leurs buffers GPU sont libérés.
 - Une seule file de requêtes sérialisée avec temporisation limite la pression sur le service.
 - Aucun MNT n'est stocké dans le dépôt ou sur le VPS ; les altitudes sont récupérées directement par le navigateur.
-- La résolution du maillage de jeu est ici de 8 m entre échantillons : c'est un compromis initial de performance, pas la résolution native complète du RGE ALTI.
+- La résolution du maillage de jeu est ici de 4 m entre échantillons : c'est un compromis initial de performance, pas la résolution native complète du RGE ALTI.
 - Le terrain est ancré autour de 50.48° N, 2.28° E pour le secteur pilote. Le référentiel géographique est ensuite converti en coordonnées locales métriques.
 
 La documentation IGN indique que l'API altimétrique accepte des appels POST multi-points et que la ressource `ign_rge_alti_wld` correspond au RGE ALTI. L'API est limitée à 5 requêtes par seconde par adresse IP. Le client limite volontairement sa cadence. Voir la [documentation officielle du calcul altimétrique](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/calcul-altimetrique/).

@@ -15,6 +15,10 @@ Ce catalogue décrit les sources à intégrer. Une source listée n'est pas forc
 | BDNB | Caractéristiques du bâti | À intégrer | Vérifier version, licence et champs autorisés |
 | Mapillary | Images de rue et métadonnées | À évaluer | API et licence ; ne pas aspirer les images hors autorisation |
 | KartaView | Images de rue | À évaluer | Vérifier licence, API et conditions de réutilisation |
+| IGN Géoplateforme WMTS | Orthophotos et autres fonds raster IGN publiés en tuiles | Service identifié, couches à configurer | Vérifier la couche, l'attribution et les conditions du produit |
+| IGN Géoplateforme WMS-Raster | Images raster géographiques à la demande | Service identifié, couches à configurer | Service ouvert ; limites d'appels et attribution à respecter |
+| Open-Meteo Forecast API | Météo actuelle et prévisions horaires : température, pluie, neige, nuages, vent | Connectée au panneau météo du prototype | Attribution CC BY 4.0 ; offre gratuite destinée aux usages non commerciaux, vérifier les conditions avant toute exploitation commerciale |
+| Météo-France API | Modèles météo nationaux et données radar | À évaluer pour les couches avancées | Compte et souscription API nécessaires ; respecter les conditions de chaque produit |
 
 ## Règles d'import
 

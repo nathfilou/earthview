@@ -627,12 +627,17 @@ function makeRoadGeometry(feature, world) {
         [b.x-nx*half,yb+0.14,b.z-nz*half], length);
       if (width >= 3.2) {
         for (const side of [-1, 1]) {
-          const inner = half + 0.08, outer = half + (width < 5 ? 1.0 : 1.65);
+          const inner = half + 0.18, outer = half + (width < 5 ? 1.35 : 2.0);
           pushQuad(sidewalks,
-            [a.x+nx*inner*side,ya+0.18,a.z+nz*inner*side],
-            [a.x+nx*outer*side,ya+0.18,a.z+nz*outer*side],
-            [b.x+nx*inner*side,yb+0.18,b.z+nz*inner*side],
-            [b.x+nx*outer*side,yb+0.18,b.z+nz*outer*side], length);
+            [a.x+nx*inner*side,ya+0.25,a.z+nz*inner*side],
+            [a.x+nx*outer*side,ya+0.25,a.z+nz*outer*side],
+            [b.x+nx*inner*side,yb+0.25,b.z+nz*inner*side],
+            [b.x+nx*outer*side,yb+0.25,b.z+nz*outer*side], length);
+          pushQuad(curbs,
+            [a.x+nx*(half+0.04)*side,ya+0.14,a.z+nz*(half+0.04)*side],
+            [a.x+nx*(half+0.18)*side,ya+0.14,a.z+nz*(half+0.18)*side],
+            [b.x+nx*(half+0.04)*side,yb+0.14,b.z+nz*(half+0.04)*side],
+            [b.x+nx*(half+0.18)*side,yb+0.14,b.z+nz*(half+0.18)*side], length);
         }
       }
       if (width >= 5.2) {
@@ -893,6 +898,7 @@ export function createRealFeatures(scene, world) {
   statusNode = document.getElementById("city-status");
   let lastX = Infinity, lastZ = Infinity;
   let retryAfter = 0;
+  let currentDaylight = 1;
   let buildingCollision = () => false;
 
   async function update(position, force = false) {

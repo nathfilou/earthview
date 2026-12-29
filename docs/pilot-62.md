@@ -61,10 +61,15 @@ Après cette validation, on étendra la couverture à tout le département par l
 
 ## État
 
-- [x] Secteur pilote défini : Pas-de-Calais (62).\n- [x] Contour administratif GeoJSON affiché depuis l'API officielle.\n- [x] Fonds IGN Plan IGN v2 et BD ORTHO disponibles en WMTS dans l'interface.\n- [x] Parcellaire cadastral disponible en surcouche WMTS activable.\n- [x] Style d'interface cartographique simplifié, sans panneaux translucides ni dégradés décoratifs.
+- [x] Secteur pilote défini : Pas-de-Calais (62).\n- [x] Contour administratif GeoJSON affiché depuis l'API officielle.\n- [x] Fonds IGN Plan IGN v2 et BD ORTHO disponibles en WMTS dans l'interface.\n- [x] Parcellaire cadastral disponible en surcouche WMTS activable.
+- [x] BD TOPO WFS 2.0 branchée à la vue : bâtiments 3D, routes, cours d’eau et végétation, à partir du zoom 12.
+- [x] API RGE ALTI branchée pour l’altitude ponctuelle au centre de la caméra.
+- [x] Couche raster IGN des pentes activable en WMTS.\n- [x] Style d'interface cartographique simplifié, sans panneaux translucides ni dégradés décoratifs.
 - [x] Configuration et plafonds enregistrés dans le dépôt.
 - [x] Récupérer la géométrie officielle du département 62 à la volée (API administrative ; pas de copie locale).
-- [ ] Lister les tailles exactes des lots BD TOPO, RGE ALTI et LiDAR HD.
+- [ ] Brancher le MNT RGE ALTI complet au terrain 3D (l’altitude ponctuelle est déjà connectée).
+- [ ] Sélectionner des dalles LiDAR HD et contrôler leur taille avant toute récupération.
+- [ ] Lister les tailles exactes des éventuels lots locaux BD TOPO, RGE ALTI et LiDAR HD.
 - [ ] Vérifier les licences des millésimes retenus.
-- [ ] Importer le premier petit lot et mesurer sa taille réelle.
+- [ ] Si un import local devient nécessaire, importer un premier petit lot et mesurer sa taille réelle.
 - [ ] Comparer les géométries BD TOPO / OSM et générer un premier rapport qualité.

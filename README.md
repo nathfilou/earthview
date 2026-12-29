@@ -56,3 +56,14 @@ Voir docs/data-policy.md et docs/architecture.md.
 Le catalogue détaillé des sources France / Europe / monde, météo, environnement et imagerie est dans [docs/data-catalog.md](docs/data-catalog.md). Le pipeline d'acquisition, les lots pilotes et les contrôles qualité sont décrits dans [docs/data-ingestion-plan.md](docs/data-ingestion-plan.md). L'architecture cible (PostGIS, stockage objet, tuiles, LOD et streaming) est dans [docs/architecture.md](docs/architecture.md).
 
 Attention : ces documents recensent des sources candidates. La majorité n'est pas encore téléchargée ni intégrée au prototype. Chaque jeu devra être vérifié pour sa licence, sa couverture, sa date, sa résolution et ses conditions de redistribution avant utilisation.
+
+
+## Limite de stockage
+
+Le serveur de développement dispose de 20 Go, mais EarthView est plafonné à **15 Go maximum**, afin de préserver au moins 5 Go pour le système et les autres projets. Les gros jeux de données ne sont pas versionnés dans Git. Le projet privilégie les services distants autorisés, les requêtes partielles HTTP Range (COG / PMTiles), les extractions régionales et un cache plafonné.
+
+- Stratégie complète : [docs/storage-strategy.md](docs/storage-strategy.md)
+- Configuration du budget : [config/storage-budget.json](config/storage-budget.json)
+- Vérification d'espace : `bash scripts/check-storage.sh /opt/earthview-data`
+
+Aucun import de données massif n'est lancé automatiquement.

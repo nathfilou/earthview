@@ -179,3 +179,20 @@ Le moteur Three.js interroge le service altimétrique IGN avec la ressource `ign
 La documentation IGN indique que l'API altimétrique accepte des appels POST multi-points et que la ressource `ign_rge_alti_wld` correspond au RGE ALTI. L'API est limitée à 5 requêtes par seconde par adresse IP. Le client limite volontairement sa cadence. Voir la [documentation officielle du calcul altimétrique](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/calcul-altimetrique/).
 
 **À valider dans le navigateur :** CORS du service, format exact de la réponse selon la ressource, temps de réponse et qualité du maillage. L'intégration est committée mais n'a pas encore été testée dans une session de jeu réelle.
+
+
+## 12. Premier rendu urbain 3D : BD TOPO et BD ORTHO
+
+Le moteur Three.js interroge désormais les couches IGN BD TOPO `BDTOPO_V3:batiment` et `BDTOPO_V3:troncon_de_route` en WFS autour du joueur. Les empreintes de bâtiments sont extrudées en volumes, avec la hauteur disponible ou une estimation à partir du nombre d’étages. Les tronçons routiers sont convertis en rubans 3D et conformés au relief.
+
+Le relief reçoit également une texture aérienne BD ORTHO depuis le WMS IGN, demandée directement par le navigateur pour chaque chunk de terrain (256 m, image 512 × 512). Les textures sont libérées avec les chunks lorsqu’ils sortent du rayon de streaming ; elles ne sont pas stockées dans Git ni relayées par le VPS.
+
+- Emprise urbaine BD TOPO : environ 700 m de côté autour du joueur.
+- Rafraîchissement après environ 300 m de déplacement ; requêtes précédentes annulées.
+- Plafonds : 1 400 bâtiments et 900 tronçons routiers par requête.
+- Les géométries sont regroupées par matériau pour réduire les draw calls.
+- Les façades, ouvertures, toitures détaillées, végétation réelle et intérieurs restent à construire.
+
+Le WFS de la Géoplateforme est documenté en WFS 2.0 et annoncé avec une limite de 30 requêtes/seconde par IP. Voir [la fiche API WFS officielle](https://www.data.gouv.fr/dataservices/api-geoplateforme-diffusion-dobjets-wfs), [les évolutions BD TOPO de décembre 2025](https://cartes.gouv.fr/aide/fr/partenaires/ign/generalites-ign/actualites/2026-01-bdtopo-evolutions/) et [le catalogue RGE](https://www.data.gouv.fr/datasets/referentiel-a-grande-echelle-rge).
+
+**À valider dans le navigateur :** CORS, noms de couches WFS disponibles, format des propriétés, orthophoto WMS et alignement altimétrique. Le code est committé mais n’a pas encore été exécuté dans une session de jeu réelle.

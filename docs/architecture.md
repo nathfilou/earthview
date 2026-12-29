@@ -3,7 +3,9 @@
 ## Application actuelle
 
 - JavaScript natif avec modules ES (.js), HTML et CSS séparés ; pas de TypeScript et pas de compilation obligatoire.
-- MapLibre GL JS pour le globe, la carte vectorielle, le relief de démonstration, la navigation et les extrusions de bâtiments.
+- MapLibre GL JS pour le globe 3D, la carte vectorielle, le relief de démonstration, la navigation et les extrusions de bâtiments.
+- Éclairage solaire dynamique calculé dans le navigateur à partir de la date, de l’heure et des coordonnées ; la lumière, le ciel et l’ambiance changent au fil du jour.
+- Météo Open-Meteo reliée à des effets légers de pluie/neige côté navigateur ; particules temporaires, sans fichiers d’assets téléchargés.
 - OpenFreeMap Liberty pour les tuiles vectorielles dérivées d'OSM.
 - Photon pour le géocodage.
 - Open-Meteo pour la météo ponctuelle affichée dans le panneau latéral.
@@ -80,6 +82,8 @@ Le prototype MapLibre valide le globe et les couches cartographiques. Le vrai je
 - Mesurer chargement, mémoire, débit réseau, FPS et coût GPU sur plusieurs machines.
 
 ## Monde dynamique
+
+Dans le prototype, le globe est activé avec la projection 3D MapLibre. Le soleil est recalculé toutes les 30 secondes et après déplacement de la caméra ; la météo déclenche des particules de pluie/neige limitées et dessinées dans un canvas mémoire. Ce n’est pas encore une simulation atmosphérique volumétrique : nuages 3D, radar spatial, éclairs et accumulation au sol restent à développer.
 
 - Soleil calculé selon position, date et heure ; heure solaire distincte du fuseau horaire.
 - Météo spatialisée sur une grille, interpolation contrôlée et horodatage de chaque cellule.

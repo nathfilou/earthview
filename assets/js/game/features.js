@@ -153,7 +153,7 @@ function makeRoadGeometry(feature, world) {
         b.x - nx, world.heightAt(b.x, b.z) + 0.12, b.z - nz
       );
       uvs.push(0, 0, 0, 1, length / 6, 0, length / 6, 1);
-      indices.push(start, start + 1, start + 2, start + 2, start + 1, start + 3);
+      indices.push(start, start + 2, start + 1, start + 2, start + 3, start + 1);
     }
   }
   if (!positions.length) return null;

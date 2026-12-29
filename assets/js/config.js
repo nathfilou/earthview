@@ -1,0 +1,1 @@
+export const CONFIG = { styleUrl: "https://tiles.openfreemap.org/styles/liberty", terrainUrl: "https://demotiles.maplibre.org/terrain-tiles/tiles.json", geocoderUrl: "https://photon.komoot.io/api/", home: { center: [1.89, 46.6], zoom: 5.25, pitch: 48, bearing: -8 } };

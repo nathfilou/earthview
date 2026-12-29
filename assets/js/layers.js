@@ -13,10 +13,11 @@ export function addIgnBasemaps(map) {
     ["ev-ign-slope", base + "&LAYER=ELEVATION.SLOPES&FORMAT=image/png"]
   ];
   for (const [id, tileUrl] of sources) if (!map.getSource(id)) map.addSource(id, { type: "raster", tiles: [tileUrl], tileSize: 256, attribution: "IGN — Géoplateforme" });
-  if (!map.getLayer("ev-ign-plan")) map.addLayer({ id: "ev-ign-plan", type: "raster", source: "ev-ign-plan", layout: { visibility: "none" } });
-  if (!map.getLayer("ev-ign-ortho")) map.addLayer({ id: "ev-ign-ortho", type: "raster", source: "ev-ign-ortho", layout: { visibility: "none" } });
-  if (!map.getLayer("ev-ign-cadastre")) map.addLayer({ id: "ev-ign-cadastre", type: "raster", source: "ev-ign-cadastre", layout: { visibility: "none" }, paint: { "raster-opacity": 0.72 } });
-  if (!map.getLayer("ev-ign-slope")) map.addLayer({ id: "ev-ign-slope", type: "raster", source: "ev-ign-slope", layout: { visibility: "none" }, paint: { "raster-opacity": 0.58 } });
+  const firstLabel = map.getStyle().layers.find(layer => layer.type === "symbol")?.id;
+  if (!map.getLayer("ev-ign-plan")) map.addLayer({ id: "ev-ign-plan", type: "raster", source: "ev-ign-plan", layout: { visibility: "none" } }, firstLabel);
+  if (!map.getLayer("ev-ign-ortho")) map.addLayer({ id: "ev-ign-ortho", type: "raster", source: "ev-ign-ortho", layout: { visibility: "none" } }, firstLabel);
+  if (!map.getLayer("ev-ign-cadastre")) map.addLayer({ id: "ev-ign-cadastre", type: "raster", source: "ev-ign-cadastre", layout: { visibility: "none" }, paint: { "raster-opacity": 0.72 } }, firstLabel);
+  if (!map.getLayer("ev-ign-slope")) map.addLayer({ id: "ev-ign-slope", type: "raster", source: "ev-ign-slope", layout: { visibility: "none" }, paint: { "raster-opacity": 0.58 } }, firstLabel);
 }
 export function setBasemap(map, mode) {
   for (const [id, visible] of [["ev-ign-plan", mode === "plan"], ["ev-ign-ortho", mode === "ortho"]]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");

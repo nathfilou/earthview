@@ -4,6 +4,7 @@ const datasets = [
   { id: "ev-bdtopo-buildings", type: "BDTOPO_V3:batiment", layer: "fill-extrusion", color: "#b9a98e" },
   { id: "ev-bdtopo-roads", type: "BDTOPO_V3:troncon_de_route", layer: "line", color: "#d3a76a" },
   { id: "ev-bdtopo-water", type: "BDTOPO_V3:cours_d_eau", layer: "line", color: "#5aa8cf" },
+  { id: "ev-bdtopo-lakes", type: "BDTOPO_V3:plan_d_eau", layer: "fill", color: "#4b9fc5" },
   { id: "ev-bdtopo-vegetation", type: "BDTOPO_V3:zone_de_vegetation", layer: "fill", color: "#668d64" }
 ];
 const enabled = new Set(["ev-bdtopo-buildings", "ev-bdtopo-roads", "ev-bdtopo-water"]);
@@ -51,6 +52,7 @@ export function setupIgnVectorData(map, onStatus = () => {}) {
     ["bdtopo-buildings-toggle", "ev-bdtopo-buildings"],
     ["bdtopo-roads-toggle", "ev-bdtopo-roads"],
     ["hydro-toggle", "ev-bdtopo-water"],
+    ["hydro-toggle", "ev-bdtopo-lakes"],
     ["vegetation-toggle", "ev-bdtopo-vegetation"]
   ];
   for (const [inputId, layerId] of inputs) {

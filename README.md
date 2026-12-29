@@ -27,7 +27,7 @@ MapLibre est chargé depuis un CDN et les données viennent de services distants
 
 ## Fonctionnalités actuelles
 - Globe interactif, navigation, inclinaison et zoom.
-- Fond cartographique vectoriel OpenStreetMap via OpenFreeMap.
+- Fond cartographique vectoriel OpenStreetMap via OpenFreeMap.\n- Fonds IGN Plan IGN v2 et BD ORTHO disponibles en flux WMTS et sélectionnables dans l'interface.\n- Parcellaire cadastral IGN disponible en surcouche WMTS activable.\n- Contour officiel du Pas-de-Calais chargé à la demande depuis l'API administrative.
 - Relief 3D via le jeu de tuiles de démonstration MapLibre.
 - Extrusion des bâtiments cartographiés lorsque les tuiles les fournissent.
 - Contrôles d'affichage du relief, des bâtiments et des routes.
@@ -36,7 +36,7 @@ MapLibre est chargé depuis un CDN et les données viennent de services distants
 - Météo actuelle au centre de la carte : température, ressenti, vent, couverture nuageuse et précipitations. Actualisation après déplacement de la caméra.
 
 ## Données et limites
-Aucune base de données nationale n'est encore intégrée au dépôt. La couverture, les attributs et les détails dépendent d'OpenStreetMap et des fournisseurs. Les bâtiments 3D sont des extrusions de géométries cartographiques, pas des scans photogrammétriques ni des modèles d'intérieur. Le relief de démonstration est adapté au prototypage, pas à une production à grande échelle.
+Aucune base de données nationale n'est encore intégrée au dépôt. La couverture, les attributs et les détails dépendent d'OpenStreetMap et des fournisseurs. Les bâtiments 3D sont actuellement des extrusions de géométries OSM, pas des objets BD TOPO, des scans photogrammétriques ni des modèles d'intérieur. BD TOPO, RGE ALTI et LiDAR HD restent à importer et traiter avant d'être utilisés par le moteur. Le relief de démonstration est adapté au prototypage, pas à une production à grande échelle.
 
 Sources et attributions : OpenStreetMap contributors (ODbL), OpenFreeMap, MapLibre demo terrain, Photon/Komoot et Open-Meteo (CC BY 4.0). Les attributions visibles dans la carte doivent rester activées. Respecter les politiques d'utilisation et limites de chaque service.
 

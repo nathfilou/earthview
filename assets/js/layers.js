@@ -1,34 +1,27 @@
 import { CONFIG } from "./config.js";
-
 export function setTerrain(map, enabled) {
   if (!enabled) return map.setTerrain(null);
   if (!map.getSource("ev-dem")) map.addSource("ev-dem", { type: "raster-dem", url: CONFIG.terrainUrl, tileSize: 256, maxzoom: 12 });
   map.setTerrain({ source: "ev-dem", exaggeration: 1.15 });
 }
-
 export function addIgnBasemaps(map) {
   const base = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
   const sources = [
-    ["ev-ign-plan", base + "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png", "png"],
-    ["ev-ign-ortho", base + "&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg", "jpg"]
+    ["ev-ign-plan", base + "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png"],
+    ["ev-ign-ortho", base + "&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg"],
+    ["ev-ign-cadastre", base.replace("&STYLE=normal", "&STYLE=PCI%20vecteur") + "&LAYER=CADASTRALPARCELS.PARCELLAIRE_EXPRESS&FORMAT=image/png"]
   ];
-  for (const [id, tiles] of sources) {
-    if (!map.getSource(id)) map.addSource(id, { type: "raster", tiles: [tiles], tileSize: 256, attribution: "IGN — Géoplateforme" });
-  }
-  if (!map.getLayer("ev-ign-plan")) map.addLayer({ id: "ev-ign-plan", type: "raster", source: "ev-ign-plan", layout: { visibility: "none" }, paint: { "raster-opacity": 1 } });
-  if (!map.getLayer("ev-ign-ortho")) map.addLayer({ id: "ev-ign-ortho", type: "raster", source: "ev-ign-ortho", layout: { visibility: "none" }, paint: { "raster-opacity": 1 } });
+  for (const [id, tileUrl] of sources) if (!map.getSource(id)) map.addSource(id, { type: "raster", tiles: [tileUrl], tileSize: 256, attribution: "IGN — Géoplateforme" });
+  if (!map.getLayer("ev-ign-plan")) map.addLayer({ id: "ev-ign-plan", type: "raster", source: "ev-ign-plan", layout: { visibility: "none" } });
+  if (!map.getLayer("ev-ign-ortho")) map.addLayer({ id: "ev-ign-ortho", type: "raster", source: "ev-ign-ortho", layout: { visibility: "none" } });
+  if (!map.getLayer("ev-ign-cadastre")) map.addLayer({ id: "ev-ign-cadastre", type: "raster", source: "ev-ign-cadastre", layout: { visibility: "none" }, paint: { "raster-opacity": 0.72 } });
 }
-
 export function setBasemap(map, mode) {
-  const plan = map.getLayer("ev-ign-plan"), ortho = map.getLayer("ev-ign-ortho");
-  if (plan) map.setLayoutProperty("ev-ign-plan", "visibility", mode === "plan" ? "visible" : "none");
-  if (ortho) map.setLayoutProperty("ev-ign-ortho", "visibility", mode === "ortho" ? "visible" : "none");
-  if (mode === "osm") {
-    if (plan) map.setLayoutProperty("ev-ign-plan", "visibility", "none");
-    if (ortho) map.setLayoutProperty("ev-ign-ortho", "visibility", "none");
-  }
+  for (const [id, visible] of [["ev-ign-plan", mode === "plan"], ["ev-ign-ortho", mode === "ortho"]]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
 }
-
+export function setCadastre(map, enabled) {
+  if (map.getLayer("ev-ign-cadastre")) map.setLayoutProperty("ev-ign-cadastre", "visibility", enabled ? "visible" : "none");
+}
 export function addBuildings(map) {
   if (map.getLayer("ev-buildings")) return true;
   const style = map.getStyle();

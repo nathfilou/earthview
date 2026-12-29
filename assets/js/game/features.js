@@ -137,6 +137,15 @@ function buildingMaterialKinds(properties) {
   };
 }
 
+function buildingBaseY(properties, center, world) {
+  const absolute = Number(properties.altitude_minimale_sol ?? properties.ALTITUDE_MINIMALE_SOL);
+  if (Number.isFinite(absolute) && absolute > 0 && world.baseAltitude !== null) {
+    const relative = absolute - world.baseAltitude;
+    if (relative > -20 && relative < 80) return relative;
+  }
+  return world.heightAt(center.x, center.z);
+}
+
 function makeBuildingGeometry(feature, world) {
   const properties = feature.properties || {};
   const height = buildingHeight(properties);
@@ -161,7 +170,7 @@ function makeBuildingGeometry(feature, world) {
     }
     const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 1 });
     geometry.rotateX(-Math.PI / 2);
-    geometry.translate(0, world.heightAt(center.x, center.z), 0);
+    geometry.translate(0, buildingBaseY(properties, center, world), 0);
     geometry.computeVertexNormals();
     geometries.push(geometry);
   }
@@ -170,66 +179,69 @@ function makeBuildingGeometry(feature, world) {
 }
 
 function collectWindowMatrices(features, world) {
-  const frames = [], glass = [];
+  const jambs = [], lintels = [], sills = [], glass = [];
+  const unit = new THREE.Vector3(1, 0, 0);
   for (const feature of features) {
     const properties = feature.properties || {};
     const height = buildingHeight(properties);
     const usage = String(properties.usage_1 ?? properties.USAGE_1 ?? "").toLowerCase();
-    if (usage.includes("industri") || usage.includes("hangar") || height < 3.2) continue;
-    const floors = Math.max(1, Math.min(7, Math.floor(height / 3)));
+    if (usage.includes("industri") || usage.includes("hangar") || height < 3.6) continue;
+    const floors = Math.max(1, Math.min(8, Math.floor((height - 0.4) / 3)));
     for (const polygon of polygonsOf(feature.geometry)) {
       const ring = polygon[0];
       if (!ring || ring.length < 4) continue;
       const points = ring.map(toLocal);
+      const center = points.reduce((sum,p)=>({x:sum.x+p.x/points.length,z:sum.z+p.z/points.length}),{x:0,z:0});
+      const baseY = buildingBaseY(properties, center, world);
       let area = 0;
-      for (let i = 0; i < points.length - 1; i++) area += points[i].x * points[i + 1].z - points[i + 1].x * points[i].z;
+      for (let i=0;i<points.length-1;i++) area += points[i].x*points[i+1].z-points[i+1].x*points[i].z;
       const orientation = area >= 0 ? 1 : -1;
-      for (let i = 1; i < points.length; i++) {
-        const a = points[i - 1], b = points[i];
-        const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
-        if (length < 4.2 || length > 80) continue;
-        const tangent = new THREE.Vector3(dx / length, 0, dz / length);
-        const normal = new THREE.Vector3(dz / length * orientation, 0, -dx / length * orientation);
-        const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), tangent);
-        const count = Math.max(1, Math.floor((length - 1.4) / 3.8));
-        const spacing = length / (count + 1);
-        for (let floor = 0; floor < floors; floor++) {
-          const y = world.heightAt((a.x + b.x) * 0.5, (a.z + b.z) * 0.5) + 1.15 + floor * 3.05;
-          if (y > height + world.heightAt((a.x + b.x) * 0.5, (a.z + b.z) * 0.5) - 0.45) continue;
-          for (let n = 1; n <= count; n++) {
-            const distance = spacing * n;
-            const center = new THREE.Vector3(a.x + tangent.x * distance, y, a.z + tangent.z * distance).addScaledVector(normal, 0.11);
-            const frameScale = new THREE.Vector3(1.28, 1.58, 0.16);
-            const glassScale = new THREE.Vector3(1.02, 1.27, 0.07);
-            const framePosition = center.clone();
-            const glassPosition = center.clone().addScaledVector(normal, 0.105);
-            frames.push(new THREE.Matrix4().compose(framePosition, rotation, frameScale));
-            glass.push(new THREE.Matrix4().compose(glassPosition, rotation, glassScale));
+      for (let i=1;i<points.length;i++) {
+        const a=points[i-1], b=points[i], dx=b.x-a.x, dz=b.z-a.z, length=Math.hypot(dx,dz);
+        if (length < 5.2 || length > 65) continue;
+        const tangent=new THREE.Vector3(dx/length,0,dz/length);
+        const normal=new THREE.Vector3(dz/length*orientation,0,-dx/length*orientation);
+        const rotation=new THREE.Quaternion().setFromUnitVectors(unit,tangent);
+        const count=Math.max(1,Math.min(14,Math.floor((length-1.6)/3.2)));
+        const spacing=length/(count+1);
+        for(let floor=0;floor<floors;floor++){
+          const y=baseY+1.48+floor*3.0;
+          if(y+0.68>baseY+height-0.18) continue;
+          for(let n=1;n<=count;n++){
+            const distance=spacing*n;
+            const centerPos=new THREE.Vector3(a.x+tangent.x*distance,y,a.z+tangent.z*distance).addScaledVector(normal,0.085);
+            const matrix=(offset,scale)=>new THREE.Matrix4().compose(centerPos.clone().add(offset),rotation,scale);
+            const sideOffset=0.56, barDepth=0.13;
+            jambs.push(matrix(new THREE.Vector3(-sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
+            jambs.push(matrix(new THREE.Vector3(sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
+            lintels.push(matrix(new THREE.Vector3(0,0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));
+            sills.push(matrix(new THREE.Vector3(0,-0.66,0.035),new THREE.Vector3(1.32,0.11,0.23)));
+            glass.push(matrix(new THREE.Vector3(0,0,-0.025),new THREE.Vector3(1.02,1.18,0.035)));
           }
         }
       }
     }
   }
-  return { frames, glass };
+  return {jambs,lintels,sills,glass};
 }
 
 function addWindowInstances(group, features, world) {
-  const { frames, glass } = collectWindowMatrices(features, world);
-  if (!frames.length) return;
-  const frameMaterial = new THREE.MeshStandardMaterial({ color: 0xd8d0bd, roughness: 0.72, metalness: 0.08 });
-  const glassMaterial = new THREE.MeshStandardMaterial({
-    color: 0x426477, roughness: 0.22, metalness: 0.28,
-    emissive: 0x101b22, emissiveIntensity: 0.12
-  });
-  const frameMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), frameMaterial, frames.length);
-  const glassMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassMaterial, glass.length);
-  frames.forEach((matrix, index) => frameMesh.setMatrixAt(index, matrix));
-  glass.forEach((matrix, index) => glassMesh.setMatrixAt(index, matrix));
-  frameMesh.instanceMatrix.needsUpdate = true;
-  glassMesh.instanceMatrix.needsUpdate = true;
-  frameMesh.castShadow = true;
-  frameMesh.receiveShadow = true;
-  group.add(frameMesh, glassMesh);
+  const data=collectWindowMatrices(features,world);
+  if(!data.glass.length) return;
+  const make=(matrices,material)=>{
+    if(!matrices.length)return;
+    const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,matrices.length);
+    matrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));
+    mesh.instanceMatrix.needsUpdate=true;
+    mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+  };
+  make(data.jambs,new THREE.MeshStandardMaterial({color:0xe1ded2,roughness:0.72,metalness:0.04}));
+  make(data.lintels,new THREE.MeshStandardMaterial({color:0xe1ded2,roughness:0.72,metalness:0.04}));
+  make(data.sills,new THREE.MeshStandardMaterial({color:0x9b9a91,roughness:0.9}));
+  make(data.glass,new THREE.MeshPhysicalMaterial({
+    color:0x6d8993,roughness:0.16,metalness:0.18,transmission:0.08,
+    transparent:true,opacity:0.9,emissive:0x15232a,emissiveIntensity:0.08
+  }));
 }
 
 function addTreeInstances(group, treeFeatures, world) {
@@ -417,42 +429,6 @@ function addOsmRailways(group, elements, world) {
   }
 }
 
-function addOsmPlaceLabels(group, elements, world) {
-  const candidates = elements.filter(element =>
-    element.type === "node" && element.tags?.name &&
-    (element.tags.amenity || element.tags.shop || element.tags.tourism || element.tags.historic || element.tags.leisure)
-  ).slice(0, 65);
-  for (const element of candidates) {
-    const position = toLocal([element.lon, element.lat]);
-    const canvas = document.createElement("canvas");
-    canvas.width = 512; canvas.height = 112;
-    const context = canvas.getContext("2d");
-    context.fillStyle = "rgba(13, 23, 21, 0.86)";
-    context.beginPath();
-    context.roundRect(4, 4, 504, 104, 18);
-    context.fill();
-    context.strokeStyle = "rgba(225, 235, 219, 0.55)";
-    context.lineWidth = 3;
-    context.stroke();
-    context.fillStyle = "#f3f4e9";
-    context.font = "600 38px Arial";
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    let name = String(element.tags.name);
-    while (context.measureText(name).width > 460 && name.length > 8) name = name.slice(0, -2) + "…";
-    context.fillText(name, 256, 56);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, sizeAttenuation: true });
-    material.userData.ownsMap = true;
-    const sprite = new THREE.Sprite(material);
-    sprite.position.set(position.x, world.heightAt(position.x, position.z) + 5.2, position.z);
-    sprite.scale.set(13, 2.85, 1);
-    sprite.renderOrder = 8;
-    group.add(sprite);
-  }
-  return candidates.length;
-}
 
 function makeWaterLineGeometry(feature, world) {
   const positions = [], uvs = [], indices = [];
@@ -685,7 +661,6 @@ function buildScene(features, roads, vegetation, water, streams, trees, osmEleme
   addTreeInstances(group, trees, world);
   makeOsmLandcover(group, osmElements, world);
   addOsmRailways(group, osmElements, world);
-  addOsmPlaceLabels(group, osmElements, world);
 
   const landGroups = new Map();
   for (const feature of vegetation) {

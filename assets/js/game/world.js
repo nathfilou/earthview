@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 const API = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json";
+const ORTHO_WMS = "https://data.geopf.fr/wms-r/wms";
 const RESOURCE = "ign_rge_alti_wld";
 const CHUNK_SIZE = 256;
 const GRID = 64;
@@ -14,6 +15,43 @@ let fallback;
 let statusNode;
 
 function tileKey(x, z) { return x + ":" + z; }
+
+function loadOrthophoto(tx, tz, state) {
+  const centerX = tx * CHUNK_SIZE, centerZ = tz * CHUNK_SIZE;
+  const longitudeScale = 111320 * Math.cos(ANCHOR.lat * Math.PI / 180);
+  const lonMin = ANCHOR.lon + (centerX - CHUNK_SIZE / 2) / longitudeScale;
+  const lonMax = ANCHOR.lon + (centerX + CHUNK_SIZE / 2) / longitudeScale;
+  const latMin = ANCHOR.lat + (centerZ - CHUNK_SIZE / 2) / 111320;
+  const latMax = ANCHOR.lat + (centerZ + CHUNK_SIZE / 2) / 111320;
+  const params = new URLSearchParams({
+    SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap",
+    LAYERS: "ORTHOIMAGERY.ORTHOPHOTOS", STYLES: "",
+    CRS: "CRS:84", BBOX: [lonMin, latMin, lonMax, latMax].join(","),
+    WIDTH: "512", HEIGHT: "512", FORMAT: "image/jpeg"
+  });
+  const texture = new THREE.TextureLoader().load(
+    ORTHO_WMS + "?" + params.toString(),
+    loaded => {
+      if (chunks.get(tileKey(tx, tz)) !== state || !state.mesh) {
+        loaded.dispose();
+        return;
+      }
+      loaded.colorSpace = THREE.SRGBColorSpace;
+      loaded.anisotropy = 4;
+      state.texture = loaded;
+      state.mesh.material.map = loaded;
+      state.mesh.material.color.set(0xffffff);
+      state.mesh.material.needsUpdate = true;
+    },
+    undefined,
+    error => {
+      console.warn("EarthView orthophoto IGN indisponible", error);
+      texture.dispose();
+    }
+  );
+  state.texture = texture;
+}
+
 function makeFallback() {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(1800, 1800),
@@ -110,6 +148,7 @@ async function pumpQueue(scene) {
       state.elevations = elevations;
       state.mesh = makeTerrainMesh(item.tx, item.tz, elevations);
       scene.add(state.mesh);
+      loadOrthophoto(item.tx, item.tz, state);
       state.status = "ready";
       if (fallback) { scene.remove(fallback); fallback.geometry.dispose(); fallback.material.dispose(); fallback = null; }
       setStatus("Terrain réel IGN RGE ALTI · " + [...chunks.values()].filter(c => c.status === "ready").length + " chunks chargés");
@@ -160,6 +199,7 @@ export function createWorld(scene) {
           scene.remove(chunk.mesh);
           chunk.mesh.geometry.dispose();
           chunk.mesh.material.dispose();
+          if (chunk.texture) chunk.texture.dispose();
         }
         chunks.delete(key);
       }

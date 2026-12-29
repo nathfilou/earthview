@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 async function searchBan(query) {
-  const url = new URL("https://api-adresse.data.gouv.fr/search/");
+  const url = new URL("https://data.geopf.fr/geocodage/search/");
   url.search = new URLSearchParams({ q: query, limit: "5" });
   const response = await fetch(url);
   if (!response.ok) throw new Error("BAN HTTP " + response.status);

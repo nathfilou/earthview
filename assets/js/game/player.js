@@ -28,7 +28,7 @@ export function createPlayer(scene, camera, domElement, world) {
     pitch = THREE.MathUtils.clamp(pitch - event.movementY * 0.0018, -1.35, 1.2);
   };
   document.addEventListener("mousemove", onMouseMove);
-  function update(dt) {
+  function update(dt, collides = () => false) {
     const forward = new THREE.Vector3(-Math.sin(yaw.value), 0, -Math.cos(yaw.value));
     const right = new THREE.Vector3(Math.cos(yaw.value), 0, -Math.sin(yaw.value));
     const direction = new THREE.Vector3();
@@ -40,8 +40,18 @@ export function createPlayer(scene, camera, domElement, world) {
     const speed = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 12 : 5.2;
     velocity.x = THREE.MathUtils.damp(velocity.x, direction.x * speed, 9, dt);
     velocity.z = THREE.MathUtils.damp(velocity.z, direction.z * speed, 9, dt);
-    position.x += velocity.x * dt;
-    position.z += velocity.z * dt;
+    const nextX = position.x + velocity.x * dt;
+    const nextZ = position.z + velocity.z * dt;
+    if (!collides(nextX, nextZ)) {
+      position.x = nextX;
+      position.z = nextZ;
+    } else {
+      // Glisser le long des façades plutôt que bloquer complètement le joueur.
+      if (!collides(nextX, position.z)) position.x = nextX;
+      if (!collides(position.x, nextZ)) position.z = nextZ;
+      velocity.x *= 0.18;
+      velocity.z *= 0.18;
+    }
     position.y = world.heightAt(position.x, position.z);
     body.position.copy(position);
     body.rotation.y = yaw.value;

@@ -3,7 +3,7 @@ import * as THREE from "three";
 const API = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json";
 const RESOURCE = "ign_rge_alti_wld";
 const CHUNK_SIZE = 256;
-const GRID = 32;
+const GRID = 64;
 const STEP = CHUNK_SIZE / GRID;
 const ANCHOR = { lat: 50.48, lon: 2.28 };
 const chunks = new Map();

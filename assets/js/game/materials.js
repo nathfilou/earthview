@@ -3,6 +3,7 @@ import * as THREE from "three";
 const textureCache = new Map();
 
 const PALETTES = {
+  grass: ["#526744", "#6d8050", "#3c5036"],
   plaster: ["#b8aa91", "#d0c3aa", "#9d907c"],
   brick: ["#854f3e", "#a8664d", "#653c32"],
   stone: ["#88877d", "#aaa79a", "#696a63"],
@@ -90,6 +91,13 @@ function makeCanvasTexture(kind) {
     for (let x = 0; x < size; x += 12) {
       ctx.fillStyle = "rgba(225,235,230,.12)"; ctx.fillRect(x, 0, 2, size);
       ctx.fillStyle = "rgba(8,12,12,.18)"; ctx.fillRect(x + 5, 0, 3, size);
+    }
+  } else if (kind === "grass") {
+    for (let i = 0; i < 2200; i++) {
+      const x = hash(i, 2, 13) * size, y = hash(i, 3, 19) * size;
+      const light = hash(i, 4, 23) > 0.52;
+      ctx.fillStyle = light ? "rgba(169,177,104,.15)" : "rgba(19,34,17,.22)";
+      ctx.fillRect(x, y, 1 + hash(i,5,4) * 2, 1 + hash(i,6,6) * 3);
     }
   } else if (kind === "asphalt") {
     for (let i = 0; i < 1800; i++) {

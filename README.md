@@ -11,7 +11,7 @@
 - Orthophotos aériennes BD ORTHO demandées par WMS pour chaque chunk, en 512 × 512 pixels.
 - Empreintes BD TOPO des bâtiments extrudées en volumes 3D ; hauteurs IGN utilisées quand elles existent.
 - Tronçons routiers BD TOPO convertis en rubans 3D posés sur le relief ; requêtes locales renouvelées pendant le déplacement.
-- Coordonnées géographiques approximatives calculées depuis la zone de départ du Pas-de-Calais.
+- Coordonnées géographiques approximatives calculées depuis la centre-ville de Béthune, dans le Pas-de-Calais.
 - Aucun gros jeu de données stocké dans le dépôt : les ressources géographiques sont streamées directement depuis l’IGN et libérées hors zone.
 
 **Limite importante :** les volumes utilisent les empreintes BD TOPO, mais les façades, fenêtres, toitures détaillées et intérieurs ne sont pas encore reconstruits. Les routes sont simplifiées pour le rendu. La couverture dépend des données disponibles ; l’accès WFS et l’alignement complet doivent encore être validés dans le navigateur.

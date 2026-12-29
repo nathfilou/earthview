@@ -76,7 +76,7 @@ Une orthophoto vue du dessus ne révèle pas les façades. Une empreinte et une 
 | Global Surface Water | Étendue et évolution historique de l'eau | Plans d'eau et contexte hydrologique | À étudier |
 | Stations météo ouvertes | Observations locales selon réseaux | Comparaison / correction des modèles | À étudier, qualité variable |
 
-Le panneau actuel Open-Meteo interroge le point situé au centre de la carte. Il ne constitue pas encore une couche météo 3D, une carte radar ou une simulation atmosphérique.\n\nLes fonds IGN sont chargés à la demande depuis les services WMTS : ils ne sont pas téléchargés sur le serveur et ne consomment donc pas de quota disque EarthView hors éventuels caches du navigateur ou du fournisseur. Distinguer prévisions, observations et archives.
+Le panneau actuel Open-Meteo interroge le point situé au centre de la carte. Les conditions alimentent désormais des effets locaux simples de pluie/neige et l’horloge solaire pilote la lumière et le ciel. Ce n’est pas encore une couche météo spatiale, une carte radar ou une simulation atmosphérique volumétrique.\n\nLes fonds IGN sont chargés à la demande depuis les services WMTS : ils ne sont pas téléchargés sur le serveur et ne consomment donc pas de quota disque EarthView hors éventuels caches du navigateur ou du fournisseur. Distinguer prévisions, observations et archives.
 
 ## 5. Données temporelles et ambiance
 

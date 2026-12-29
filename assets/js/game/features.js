@@ -384,6 +384,42 @@ function addOsmGeoObjects(group,elements,world) {
   for(const e of elements){if(e.type==="way"&&e.tags?.power==="line"&&Array.isArray(e.geometry)){const pts=e.geometry.map(p=>{const v=toLocal([p.lon,p.lat]);return new THREE.Vector3(v.x,world.heightAt(v.x,v.z)+7,v.z);});if(pts.length>1){const g=new THREE.BufferGeometry().setFromPoints(pts),line=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x343b3c}));line.frustumCulled=false;group.add(line);}}}
 }
 
+function addOsmEntranceDoors(group, elements, buildings, world) {
+  const matrices = [];
+  for (const entry of elements) {
+    if (entry.type !== "node" || !entry.tags?.entrance) continue;
+    const p = toLocal([entry.lon, entry.lat]);
+    let best = null, bestDistance = 3.5;
+    for (const feature of buildings) {
+      for (const polygon of polygonsOf(feature.geometry)) {
+        const ring = polygon[0];
+        if (!ring) continue;
+        const points = ring.map(toLocal);
+        for (let i = 1; i < points.length; i++) {
+          const d = segmentDistanceSquared(p.x, p.z, points[i-1], points[i]);
+          if (d < bestDistance * bestDistance) {
+            bestDistance = Math.sqrt(d);
+            best = {a: points[i-1], b: points[i]};
+          }
+        }
+      }
+    }
+    if (!best) continue;
+    const dx = best.b.x - best.a.x, dz = best.b.z - best.a.z, length = Math.hypot(dx,dz);
+    if (length < 0.01) continue;
+    const tangent = new THREE.Vector3(dx/length,0,dz/length);
+    const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),tangent);
+    const center = new THREE.Vector3(p.x,world.heightAt(p.x,p.z)+1.02,p.z);
+    matrices.push(new THREE.Matrix4().compose(center,rotation,new THREE.Vector3(0.92,2.04,0.13)));
+  }
+  if (!matrices.length) return;
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x59432f,roughness:0.86}),matrices.length);
+  matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.castShadow = true;
+  group.add(mesh);
+}
+
 function makeOsmLandcover(group, elements, world) {
   const buckets = new Map();
   for (const element of elements) {
@@ -715,6 +751,7 @@ function buildScene(features, roads, vegetation, water, streams, trees, osmEleme
   addWindowInstances(group, features, world);
   addTreeInstances(group, trees, world);
   addOsmGeoObjects(group, osmElements, world);
+  addOsmEntranceDoors(group, osmElements, features, world);
   makeOsmLandcover(group, osmElements, world);
   addOsmRailways(group, osmElements, world);
 

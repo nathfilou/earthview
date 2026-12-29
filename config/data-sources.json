@@ -117,8 +117,8 @@
       "name": "OpenStreetMap via OpenFreeMap",
       "provider": "OpenStreetMap / OpenFreeMap",
       "format": "tuiles vectorielles",
-      "integration": "catalogued-not-integrated",
-      "mode": "tuiles distantes",
+      "integration": "active-client",
+      "mode": "requêtes Overpass ciblées autour du joueur : occupation du sol, parcs, voies ferrées et lieux nommés ; aucun dump complet ni stockage permanent",
       "localStorageBytes": 0
     },
     {
@@ -126,8 +126,8 @@
       "name": "Météo actuelle ponctuelle",
       "provider": "Open-Meteo",
       "format": "JSON API",
-      "integration": "catalogued-not-integrated",
-      "mode": "API distante avec cache mémoire court",
+      "integration": "active-client",
+      "mode": "API Open-Meteo au point joueur ; météo actuelle, vent, pluie/neige et particules locales ; rafraîchissement temporisé",
       "localStorageBytes": 0
     },
     {

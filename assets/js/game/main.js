@@ -1,9 +1,9 @@
 import * as THREE from "three";
-const BUILD_NUMBER = "0014";
-import { createWorld } from "./world.js?build=0014";
-import { createPlayer } from "./player.js?build=0014";
-import { createRealFeatures } from "./features.js?build=0014";
-import { createWeather } from "./weather.js?build=0014";
+const BUILD_NUMBER = "0015";
+import { createWorld } from "./world.js?build=0015";
+import { createPlayer } from "./player.js?build=0015";
+import { createRealFeatures } from "./features.js?build=0015";
+import { createWeather } from "./weather.js?build=0015";
 
 const $ = id => document.getElementById(id);
 const status = $("game-status");
@@ -24,6 +24,19 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bbbd0);
 scene.fog = new THREE.Fog(0x9bbbd0, 180, 900);
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 1800);
+function makeCloudTexture() {
+  const canvas=document.createElement("canvas");canvas.width=canvas.height=1024;
+  const ctx=canvas.getContext("2d");let seed=918273;
+  const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<1900;i++){const x=random()*1024,y=random()*1024,r=12+random()*48;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,"rgba(255,255,255,"+(0.025+random()*0.055)+")");g.addColorStop(.55,"rgba(255,255,255,0.025)");g.addColorStop(1,"rgba(255,255,255,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+  const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
+}
+const cloudTexture=makeCloudTexture();
+const cloudDome=new THREE.Mesh(new THREE.SphereGeometry(880,32,20),new THREE.MeshBasicMaterial({map:cloudTexture,color:0xffffff,transparent:true,opacity:.85,depthWrite:false,side:THREE.BackSide}));
+cloudDome.frustumCulled=false;scene.add(cloudDome);
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(18,20,16),new THREE.MeshBasicMaterial({color:0xffe6ad,toneMapped:false}));
+const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(12,20,16),new THREE.MeshBasicMaterial({color:0xe5eaf2,toneMapped:false}));
+const moonLight=new THREE.DirectionalLight(0x9fb7e0,0);scene.add(sunDisc,moonDisc,moonLight);
 const world = createWorld(scene);
 const player = createPlayer(scene, camera, renderer.domElement, world);
 const realFeatures = createRealFeatures(scene, world);
@@ -35,18 +48,18 @@ let animationId = 0;
 let environmentTimer = 0;
 
 function updateEnvironment() {
-  const now = new Date();
-  const hour = now.getHours() + now.getMinutes() / 60;
-  const daylight = Math.max(0, Math.sin((hour - 6) / 12 * Math.PI));
-  const elevation = Math.sin((hour - 6) / 12 * Math.PI);
-  world.sun.position.set(Math.cos((hour - 12) / 12 * Math.PI) * 180, Math.max(12, elevation * 190), 80);
-  world.sun.intensity = 0.35 + daylight * 2.0;
-  world.ambient.intensity = 0.72 + daylight * 0.55;
-  const sky = new THREE.Color().setHSL(0.57, 0.35, 0.18 + daylight * 0.38);
-  scene.background.copy(sky);
-  scene.fog.color.copy(sky);
-  $("world-clock").textContent = now.toLocaleTimeString("fr-FR");
-  $("day-phase").textContent = hour < 6 || hour >= 21 ? "Nuit" : hour < 8 ? "Aube" : hour > 18 ? "Crépuscule" : "Jour";
+  const now=new Date(),hour=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
+  const dayOfYear=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(now.getFullYear(),0,0))/86400000);
+  const declination=23.44*Math.PI/180*Math.sin(2*Math.PI*(284+dayOfYear)/365.2422),latitude=50.53071*Math.PI/180,hourAngle=(hour-12)*Math.PI/12;
+  const east=-Math.cos(declination)*Math.sin(hourAngle),north=Math.sin(latitude)*Math.cos(declination)*Math.cos(hourAngle)-Math.cos(latitude)*Math.sin(declination),up=Math.sin(latitude)*Math.sin(declination)+Math.cos(latitude)*Math.cos(declination)*Math.cos(hourAngle);
+  const sunVector=new THREE.Vector3(east,up,north).normalize();sunDisc.position.copy(sunVector).multiplyScalar(720);world.sun.position.copy(sunVector).multiplyScalar(180);
+  const daylight=THREE.MathUtils.clamp((up+0.12)/0.82,0,1);world.sun.intensity=0.08+daylight*2.15;world.ambient.intensity=0.24+daylight*.78;
+  const moonVector=sunVector.clone().multiplyScalar(-1);moonDisc.position.copy(moonVector).multiplyScalar(690);
+  const phase=((now.getTime()/86400000-10957.5)/29.530588%1+1)%1;moonDisc.visible=moonVector.y>-.04;moonDisc.scale.setScalar(phase<.08||phase>.92?.35:phase<.22||phase>.78?.72:1);
+  moonLight.position.copy(moonVector).multiplyScalar(160);moonLight.intensity=moonDisc.visible?.015+.055*(1-Math.abs(phase-.5)*2):0;
+  const sky=new THREE.Color().setHSL(.57,.34,.025+daylight*.48);scene.background.copy(sky);scene.fog.color.copy(sky);
+  cloudDome.position.copy(player.position);cloudTexture.offset.x=(now.getTime()/1000000)%1;
+  $("world-clock").textContent=now.toLocaleTimeString("fr-FR");$("day-phase").textContent=up<-.08?"Nuit":up<.08?"Aube / crépuscule":daylight<.35?"Lumière rasante":"Jour";
 }
 function resize() {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -97,6 +110,8 @@ window.addEventListener("pagehide", () => {
   weather.dispose();
   player.dispose();
   world.dispose();
+  scene.remove(cloudDome,sunDisc,moonDisc,moonLight);
+  cloudTexture.dispose();
   renderer.dispose();
   renderer.forceContextLoss();
 }, { once: true });

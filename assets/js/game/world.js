@@ -82,7 +82,7 @@ function makeTerrainMesh(tx, tz, elevations) {
   }
   geometry.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({
-    map: getSurfaceTexture("plaster"), color: 0xffffff, roughness: 1, metalness: 0, flatShading: false
+    map: getSurfaceTexture("grass"), color: 0xffffff, roughness: 1, metalness: 0, flatShading: false
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(tx * CHUNK_SIZE, 0, tz * CHUNK_SIZE);

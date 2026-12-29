@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0017";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0018";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };

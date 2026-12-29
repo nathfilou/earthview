@@ -209,6 +209,7 @@ export function createWorld(scene) {
       }
     }
     chunks.clear();
+    groundBump.dispose();
     if (fallback) {
       scene.remove(fallback);
       fallback.geometry.dispose();

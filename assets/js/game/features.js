@@ -137,7 +137,7 @@ function roadWidth(properties) {
 
 function makeRoadGeometry(feature, world) {
   const width = roadWidth(feature.properties || {});
-  const positions = [], indices = [];
+  const positions = [], uvs = [], indices = [];
   for (const line of linesOf(feature.geometry)) {
     for (let i = 1; i < line.length; i++) {
       const a = toLocal(line[i - 1]), b = toLocal(line[i]);
@@ -152,12 +152,14 @@ function makeRoadGeometry(feature, world) {
         b.x + nx, world.heightAt(b.x, b.z) + 0.12, b.z + nz,
         b.x - nx, world.heightAt(b.x, b.z) + 0.12, b.z - nz
       );
+      uvs.push(0, 0, 0, 1, length / 6, 0, length / 6, 1);
       indices.push(start, start + 1, start + 2, start + 2, start + 1, start + 3);
     }
   }
   if (!positions.length) return null;
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;

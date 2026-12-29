@@ -30,8 +30,8 @@ function solarPosition(date, latitude, longitude) {
   return { elevation: elevation / rad, azimuth };
 }
 
-function formatClock(date) {
-  return new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(date);
+function formatClock(date, timeZone) {
+  return new Intl.DateTimeFormat("fr-FR", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(date);
 }
 
 export function setupEnvironment(map) {
@@ -46,7 +46,7 @@ export function setupEnvironment(map) {
   let particles = [];
   let effect = "none";
   let wind = 0;
-  let frame = 0;
+  let locationTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   let animation = 0;
   let lastFrame = 0;
 
@@ -94,7 +94,8 @@ export function setupEnvironment(map) {
     }
     animation = requestAnimationFrame(draw);
   }
-  function setWeather(code, windSpeed = 0) {
+  function setWeather(code, windSpeed = 0, timezone) {
+    if (timezone && typeof timezone === "string") locationTimezone = timezone;
     wind = Math.max(-100, Math.min(100, windSpeed));
     const next = [71,73,75,77,85,86].includes(Number(code)) ? "snow"
       : [51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(Number(code)) ? "rain" : "none";
@@ -128,7 +129,7 @@ export function setupEnvironment(map) {
         "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0]
       });
     } catch (error) { console.debug("EarthView lighting API", error); }
-    if (clock) clock.textContent = formatClock(now);
+    if (clock) clock.textContent = formatClock(now, locationTimezone);
     if (sunlight) sunlight.textContent = sun.elevation > 0
       ? "Jour · soleil à " + Math.round(sun.elevation) + "°"
       : sun.elevation > -6 ? "Crépuscule · " + Math.round(sun.elevation) + "°"

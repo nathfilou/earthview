@@ -228,10 +228,17 @@ export function getBuildingMaterials(wallKind, roofKind) {
 }
 
 export function getRoadMaterial() {
-  return new THREE.MeshBasicMaterial({
-    map: getSurfaceTexture("asphalt"),
-    color: 0xaaa9a5,
-    side: THREE.DoubleSide,
-    toneMapped: false
+  const map = getSurfaceTexture("asphalt");
+  const bump = map.clone();
+  bump.colorSpace = THREE.NoColorSpace;
+  bump.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({
+    map,
+    bumpMap: bump,
+    bumpScale: 0.075,
+    color: 0xb9b9b5,
+    roughness: 0.94,
+    metalness: 0,
+    side: THREE.DoubleSide
   });
 }

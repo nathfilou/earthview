@@ -3,3 +3,23 @@
 .hud-build{display:flex;align-items:center;gap:7px;color:#e4edda;font-size:9px;font-weight:800;letter-spacing:.12em}.build-indicator{width:6px;height:6px;border-radius:50%;background:#a8d59b;box-shadow:0 0 9px #a8d59b}.hud-build strong{display:inline;margin:0;color:#e4edda;font-size:9px;font-weight:800}.build-channel{margin-left:auto;padding:3px 5px;border:1px solid #a8d59b55;color:#b9d6ad;font-size:7px;letter-spacing:.14em}
 
 .weather-separator{color:#8f9b8d;font-size:12px}#weather-status{color:#d7e2d2;font-size:10px;white-space:nowrap}@media(max-width:700px){.weather-separator{display:none}#weather-status{width:100%;margin-left:16px}}
+
+/* BUILD 0019 : responsive HUD, camera fallback */
+#game.third-person .crosshair{display:none}
+.game-hud{max-height:calc(100vh - 108px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media(max-width:900px),(max-height:700px){
+.game-topbar{height:auto;min-height:60px;flex-wrap:wrap;gap:8px;padding:10px 12px}
+.game-hud{top:calc(66px + env(safe-area-inset-top));left:10px;width:min(230px,calc(100vw - 20px));max-height:calc(100vh - 82px);padding:11px}
+.start-card{margin:0;width:min(540px,calc(100vw - 32px))}
+.start-card h1{font-size:clamp(38px,8vw,58px)}
+.controls-hint{max-width:100%;gap:6px 9px;margin-top:16px}
+}
+@media(max-width:520px){
+.game-topbar{padding:9px;gap:7px}.brand{font-size:11px}.brand-mark{width:29px;height:29px}
+.location-pill{font-size:9px;padding:7px 9px}
+.game-hud{top:108px;left:8px;width:calc(100vw - 16px);max-height:28vh;opacity:.94}
+.game-hud .hud-divider{margin:8px 0}.game-hud strong{font-size:12px}
+.start-overlay{align-items:end;padding:0 0 max(24px,env(safe-area-inset-bottom))}
+.start-card{padding:16px;background:linear-gradient(145deg,#101a18ed,#101a18c9);border:1px solid #ffffff25;backdrop-filter:blur(12px)}
+.start-card h1{margin:10px 0;font-size:42px}.start-card p{font-size:12px}
+}

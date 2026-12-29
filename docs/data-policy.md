@@ -1,18 +1,34 @@
-# Geographic data policy
+# Politique de données
 
-Before importing a dataset, record:
+EarthView vise une représentation géographique fidèle. Chaque source doit être traçable et ses conditions de réutilisation respectées.
 
-- Provider and exact dataset/product name
-- Source URL and access method
-- Licence and attribution obligations
-- Commercial-use and derivative-work permissions
-- Geographic coverage and coordinate reference system
-- Spatial and temporal resolution
-- Capture/publication/update date
-- Processing steps and output format
+## Interdictions du projet
 
-Do not scrape imagery or reuse map/street-level imagery outside its licence. In particular, do not assume that imagery visible in a web map can be downloaded, cached, transformed into textures or used to create 3D assets.
+- Pas de scraping de Google Street View ni de réutilisation d'images/produits dérivés hors des droits accordés.
+- Pas de contournement de clés, quotas, restrictions géographiques ou conditions de service.
+- Pas de téléchargement massif depuis un service public non prévu pour cela.
+- Pas de mélange silencieux entre géométrie réelle et contenu généré.
 
-Street-level imagery may be used only when its terms explicitly permit the intended access, storage, transformation and game distribution. Keep attribution and any required share-alike obligations.
+## Manifeste minimal
 
-Prefer open datasets with explicit reuse rights. Keep raw source data separate from derived game assets so that a provider-specific dataset can be replaced without rebuilding unrelated systems.
+```json
+{
+  "id": "example-dataset",
+  "provider": "publisher",
+  "sourceUrl": "https://example.org/dataset",
+  "version": "2026-01",
+  "acquiredAt": "2026-01-01",
+  "publishedAt": "2026-01-01",
+  "coverage": "France",
+  "crs": "EPSG:2154",
+  "license": "À renseigner",
+  "attribution": "À renseigner",
+  "redistribution": "À vérifier",
+  "commercialUse": "À vérifier",
+  "transformations": []
+}
+```
+
+## Attribution
+
+Conserver les crédits visibles et les notices de licence exigées par chaque fournisseur. Les obligations peuvent différer entre données brutes, bases dérivées, tuiles et captures d'écran. Faire une revue juridique avant une distribution commerciale.

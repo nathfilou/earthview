@@ -57,8 +57,8 @@
       "name": "BD TOPO bâtiments",
       "provider": "IGN Géoplateforme",
       "format": "WFS 2.0 GeoJSON",
-      "integration": "active",
-      "mode": "requête BBOX à partir du zoom 12, plafond 1800 objets par classe et vue",
+      "integration": "prototype-client",
+      "mode": "WFS GeoJSON par emprise de 700 m autour du joueur ; extrusion 3D ; plafond 1400 objets par requête",
       "localStorageBytes": 0,
       "layer": "BDTOPO_V3:batiment"
     },
@@ -67,8 +67,8 @@
       "name": "BD TOPO tronçons de route",
       "provider": "IGN Géoplateforme",
       "format": "WFS 2.0 GeoJSON",
-      "integration": "active",
-      "mode": "requête BBOX à la demande",
+      "integration": "prototype-client",
+      "mode": "WFS GeoJSON par emprise de 700 m autour du joueur ; rubans 3D ; plafond 900 tronçons par requête",
       "localStorageBytes": 0,
       "layer": "BDTOPO_V3:troncon_de_route"
     },
@@ -77,7 +77,7 @@
       "name": "BD TOPO cours d'eau",
       "provider": "IGN Géoplateforme",
       "format": "WFS 2.0 GeoJSON",
-      "integration": "active",
+      "integration": "catalogued-not-rendered",
       "mode": "requête BBOX à la demande",
       "localStorageBytes": 0,
       "layer": "BDTOPO_V3:cours_d_eau"
@@ -87,7 +87,7 @@
       "name": "BD TOPO plans d'eau",
       "provider": "IGN Géoplateforme",
       "format": "WFS 2.0 GeoJSON",
-      "integration": "active",
+      "integration": "catalogued-not-rendered",
       "mode": "requête BBOX à la demande avec la couche hydrographie",
       "localStorageBytes": 0,
       "layer": "BDTOPO_V3:plan_d_eau"
@@ -97,7 +97,7 @@
       "name": "BD TOPO zones de végétation",
       "provider": "IGN Géoplateforme",
       "format": "WFS 2.0 GeoJSON",
-      "integration": "active",
+      "integration": "catalogued-not-rendered",
       "mode": "requête BBOX à la demande, activable",
       "localStorageBytes": 0,
       "layer": "BDTOPO_V3:zone_de_vegetation"

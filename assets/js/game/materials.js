@@ -121,24 +121,15 @@ function makeCanvasTexture(kind) {
     };
     ctx.fillStyle = wallColors[kind];
     ctx.fillRect(0, 0, size, size);
-    for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 4; col++) {
-        const x = 18 + col * 128, y = 18 + row * 128;
-        ctx.fillStyle = "rgba(35,31,27,.45)";
-        ctx.fillRect(x - 5, y - 5, 58, 76);
-        ctx.fillStyle = "#e2d5bd";
-        ctx.fillRect(x - 2, y - 2, 52, 70);
-        ctx.fillStyle = "#43535a";
-        ctx.fillRect(x + 4, y + 4, 40, 58);
-        ctx.fillStyle = "rgba(183,213,220,.72)";
-        ctx.fillRect(x + 7, y + 7, 16, 23);
-        ctx.fillRect(x + 25, y + 7, 16, 23);
-        ctx.fillRect(x + 7, y + 34, 16, 23);
-        ctx.fillRect(x + 25, y + 34, 16, 23);
-        ctx.fillStyle = "#d8cbb5";
-        ctx.fillRect(x + 23, y + 4, 3, 58);
-        ctx.fillRect(x + 4, y + 31, 40, 3);
-      }
+    // Subtle mineral grain only. Windows will be built as real 3D details later.
+    for (let i = 0; i < 2600; i++) {
+      const x = hash(i, 21, kind.length) * size;
+      const y = hash(i, 22, kind.length + 3) * size;
+      const alpha = 0.025 + hash(i, 23, 9) * 0.055;
+      ctx.fillStyle = hash(i, 24, 11) > 0.5
+        ? `rgba(255,248,232,${alpha})`
+        : `rgba(35,30,25,${alpha})`;
+      ctx.fillRect(x, y, 1 + hash(i, 25, 4) * 3, 1 + hash(i, 26, 6) * 3);
     }
   }
 

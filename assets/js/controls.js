@@ -4,7 +4,7 @@ export function setupControls(map, ui) {
   document.getElementById("terrain-toggle").addEventListener("change", e => setTerrain(map, e.target.checked));
   document.getElementById("buildings-toggle").addEventListener("change", e => setBuildings(map, e.target.checked));
   document.getElementById("roads-toggle").addEventListener("change", e => setRoads(map, e.target.checked));
-  document.getElementById("reset").addEventListener("click", () => { map.flyTo({ ...CONFIG.home, duration: 1800 }); ui.setPlace("France", ...CONFIG.home.center); });
+  document.getElementById("reset").addEventListener("click", () => { map.flyTo({ ...CONFIG.home, duration: 1800 }); ui.setPlace("Pas-de-Calais (62)", ...CONFIG.home.center); });
   document.getElementById("locate").addEventListener("click", () => {
     if (!navigator.geolocation) return ui.notify("Géolocalisation indisponible.");
     ui.setStatus("Recherche de votre position…");

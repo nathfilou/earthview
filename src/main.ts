@@ -74,7 +74,7 @@ function addBuildings() {
   const buildingLayer = style.layers.find((layer) =>
     layer.type === "fill" && (layer.id.includes("building") || layer["source-layer"] === "building")
   );
-  if (!buildingLayer || map.getLayer("earthview-3d-buildings")) return;
+  if (!buildingLayer || !buildingLayer.source || map.getLayer("earthview-3d-buildings")) return;
   const source = buildingLayer.source;
   const sourceLayer = buildingLayer["source-layer"];
   map.addLayer({

@@ -59,7 +59,14 @@ function loadOrthophoto(tx, tz, state) {
           return;
         }
         loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.flipY = false;
+        loaded.wrapS = THREE.ClampToEdgeWrapping;
+        loaded.wrapT = THREE.ClampToEdgeWrapping;
+        loaded.minFilter = THREE.LinearMipmapLinearFilter;
+        loaded.magFilter = THREE.LinearFilter;
+        loaded.generateMipmaps = true;
         loaded.anisotropy = 8;
+        loaded.needsUpdate = true;
         state.texture = loaded;
         state.mesh.material.map = loaded;
         state.mesh.material.color.set(0xffffff);

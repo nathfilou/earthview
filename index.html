@@ -25,6 +25,18 @@
       <label class="toggle-row">Bâtiments 3D<input id="buildings-toggle" type="checkbox" checked><b></b></label>
       <label class="toggle-row">Routes<input id="roads-toggle" type="checkbox" checked><b></b></label>
     </div>
+    <section class="weather-card" aria-label="Météo au centre de la carte">
+      <div class="section-title">MÉTÉO LOCALE · CENTRE DE LA CARTE</div>
+      <div class="weather-main"><span id="weather-icon" class="weather-icon">🌡</span><div><div id="weather-temp" class="weather-temp">—°</div><div id="weather-description" class="weather-description">Chargement de la météo…</div></div></div>
+      <div class="weather-grid">
+        <div class="weather-metric"><span>Ressenti</span><strong id="weather-feels">—°</strong></div>
+        <div class="weather-metric"><span>Vent</span><strong id="weather-wind">— km/h</strong></div>
+        <div class="weather-metric"><span>Nuages</span><strong id="weather-clouds">—%</strong></div>
+        <div class="weather-metric"><span>Précipitations</span><strong id="weather-rain">— mm</strong></div>
+      </div>
+      <span id="weather-updated" class="weather-updated">En attente des données météo…</span>
+      <span class="weather-source">Source : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></span>
+    </section>
     <div class="panel-section"><div class="section-title">DONNÉES CARTOGRAPHIQUES</div><div class="data-row"><span>Fond</span><strong>OpenStreetMap</strong></div><div class="data-row"><span>Relief</span><strong>Terrain démo</strong></div><div class="data-row"><span>Vue</span><strong>Globe + 3D</strong></div></div>
     <div class="panel-foot"><span class="live-dot"></span><span id="status">Connexion aux données…</span></div>
   </aside>

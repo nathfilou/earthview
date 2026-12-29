@@ -153,7 +153,7 @@ export function getBuildingMaterials(wallKind, roofKind) {
   const roof = getSurfaceTexture(roofKind);
   wall.wrapS = wall.wrapT = THREE.RepeatWrapping;
   roof.wrapS = roof.wrapT = THREE.RepeatWrapping;
-  wall.repeat.set(0.16, 0.16);
+  wall.repeat.set(0.16, 0.24);
   roof.repeat.set(0.16, 0.16);
   wall.anisotropy = roof.anisotropy = 8;
   return [

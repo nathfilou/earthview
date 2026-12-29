@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0012";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0014";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -199,9 +199,6 @@ function collectWindowMatrices(features, world) {
       const points = ring.map(toLocal);
       const center = points.reduce((sum,p)=>({x:sum.x+p.x/points.length,z:sum.z+p.z/points.length}),{x:0,z:0});
       const baseY = buildingBaseY(properties, center, world);
-      let area = 0;
-      for (let i=0;i<points.length-1;i++) area += points[i].x*points[i+1].z-points[i+1].x*points[i].z;
-      const orientation = area >= 0 ? 1 : -1;
       for (let i=1;i<points.length;i++) {
         const a=points[i-1], b=points[i], dx=b.x-a.x, dz=b.z-a.z, length=Math.hypot(dx,dz);
         if (length < 5.2 || length > 65) continue;

@@ -29,14 +29,19 @@ async function loadPilotArea(map) {
   $("data-admin").textContent = "API officielle";
   setPlace("Pas-de-Calais (62)", ...CONFIG.home.center);
 }
-let elevationRequest = 0;
-async function refreshElevation(map) {
+let elevationRequest = 0, elevationTimer = 0, elevationController;
+function refreshElevation(map) {
   const request = ++elevationRequest;
-  const center = map.getCenter();
-  try {
-    const elevation = await updateRgeElevation(center.lng, center.lat);
-    if (request === elevationRequest && elevation !== null) $("data-elevation").textContent = Math.round(elevation) + " m · RGE ALTI";
-  } catch (error) { if (request === elevationRequest) $("data-elevation").textContent = "Indisponible"; console.warn("EarthView RGE ALTI", error); }
+  clearTimeout(elevationTimer);
+  elevationController?.abort();
+  elevationTimer = setTimeout(async () => {
+    const controller = new AbortController(); elevationController = controller;
+    const center = map.getCenter();
+    try {
+      const elevation = await updateRgeElevation(center.lng, center.lat, controller.signal);
+      if (request === elevationRequest && elevation !== null) $("data-elevation").textContent = Math.round(elevation) + " m · RGE ALTI";
+    } catch (error) { if (request === elevationRequest && error.name !== "AbortError") $("data-elevation").textContent = "Indisponible"; if (error.name !== "AbortError") console.warn("EarthView RGE ALTI", error); }
+  }, 450);
 }
 function setupBasemapControls(map) {
   const buttons = [...document.querySelectorAll("[data-map-style]")];

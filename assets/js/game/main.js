@@ -80,7 +80,7 @@ function animate() {
   if (!running) return;
   animationId = requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
-  player.update(delta);
+  player.update(delta, realFeatures.collides);
   if ((frame++ % 3) === 0) world.update(player.position);
   if ((frame % 30) === 0) realFeatures.update(player.position);
   renderer.render(scene, camera);

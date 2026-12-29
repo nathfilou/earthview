@@ -332,9 +332,12 @@ function roadWidth(properties) {
   const measured = Number(properties.largeur_de_chaussee ?? properties.LARGEUR_DE_CHAUSSEE);
   if (Number.isFinite(measured) && measured >= 1.5 && measured <= 35) return measured;
   const nature = String(properties.nature ?? properties.NATURE ?? "").toLowerCase();
+  const importance = String(properties.importance ?? properties.IMPORTANCE ?? "").toLowerCase();
   if (nature.includes("autoroute")) return 11;
+  if (importance === "1" || importance === "2") return 10;
   if (nature.includes("quasi")) return 8;
   if (nature.includes("nationale") || nature.includes("départementale")) return 7;
+  if (nature.includes("rue") || nature.includes("boulevard") || nature.includes("avenue")) return 6;
   if (nature.includes("chemin") || nature.includes("piste")) return 2.8;
   if (nature.includes("sentier")) return 1.2;
   return 4.2;
@@ -383,7 +386,7 @@ function makeAreaGeometry(feature, world, offset = 0.16) {
 }
 
 function addOsmGeoObjects(group,elements,world,roads=[]) {
-  const paths={p:[],i:[]},water={p:[],i:[]},crossings={p:[],i:[]},hedges=[],fences=[],lamps=[],lampHeads=[],lampArms=[],lampLights=[],signalHeads=[],signalRed=[],signalAmber=[],signalGreen=[],benches=[],benchBacks=[],benchLegs=[],busPoles=[],busSigns=[],trees=[],hydrants=[],bins=[],postBoxes=[],fountains=[],bikeRacks=[],signals=[];
+  const paths={p:[],i:[]},water={p:[],i:[]},crossings={p:[],i:[]},hedges=[],fences=[],lamps=[],lampHeads=[],lampArms=[],lampLights=[],signalHeads=[],signalRed=[],signalAmber=[],signalGreen=[],benches=[],benchBacks=[],benchLegs=[],benchSeatSlats=[],benchBackSlats=[],benchRails=[],busPoles=[],busSigns=[],trees=[],hydrants=[],bins=[],postBoxes=[],fountains=[],bikeRacks=[],signals=[];
   const strip=(target,a,b,width)=>{
     const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<0.5||len>250)return;
     const nx=-dz/len*width/2,nz=dx/len*width/2,ya=world.heightAt(a.x,a.z)+0.2,yb=world.heightAt(b.x,b.z)+0.2,s=target.p.length/3;
@@ -420,7 +423,18 @@ function addOsmGeoObjects(group,elements,world,roads=[]) {
       const box=(h,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+h,p.z),new THREE.Quaternion(),new THREE.Vector3(sx,sy,sz));
       if(t.highway==="street_lamp"){lamps.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+2.35,p.z),new THREE.Quaternion(),new THREE.Vector3(.085,4.7,.085)));lampArms.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+.42,y+4.62,p.z),new THREE.Quaternion(),new THREE.Vector3(.9,.065,.065)));lampHeads.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+.84,y+4.55,p.z),new THREE.Quaternion(),new THREE.Vector3(.38,.09,.19)));lampLights.push({x:p.x+.84,y:y+4.48,z:p.z});}
       if(t.highway==="bus_stop"||t.public_transport==="platform"||t.railway==="station"||t.railway==="halt"){busPoles.push(box(.95,.045,1.9,.045));busSigns.push(box(1.92,.34,.52,.09));}
-      if(t.amenity==="bench"){benches.push(box(.48,1.55,.12,.48));benchBacks.push(box(.91,1.55,.54,.07));for(const ox of [-.58,.58])for(const oz of [-.15,.15])benchLegs.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+ox,y+.22,p.z+oz),new THREE.Quaternion(),new THREE.Vector3(.07,.44,.07)));}
+      if(t.amenity==="bench"){
+        // Banc à lattes : cinq lames d'assise, trois lames de dossier et piétements latéraux.
+        for(let slat=0;slat<5;slat++) benchSeatSlats.push(new THREE.Matrix4().compose(
+          new THREE.Vector3(p.x,y+.52,p.z-.20+slat*.10),new THREE.Quaternion(),new THREE.Vector3(1.62,.075,.075)));
+        for(let slat=0;slat<3;slat++) benchBackSlats.push(new THREE.Matrix4().compose(
+          new THREE.Vector3(p.x,y+.91+slat*.17,p.z-.245),new THREE.Quaternion(),new THREE.Vector3(1.62,.105,.065)));
+        for(const ox of [-.68,.68]){
+          benchLegs.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+ox,y+.25,p.z),new THREE.Quaternion(),new THREE.Vector3(.075,.5,.075)));
+          benchRails.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+ox,y+.56,p.z-.10),new THREE.Quaternion(),new THREE.Vector3(.075,.92,.075)));
+          benchRails.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+ox,y+.83,p.z-.245),new THREE.Quaternion(),new THREE.Vector3(.075,.075,.32)));
+        }
+      }
       if(t.amenity==="fire_hydrant")hydrants.push(box(.32,.24,.64,.24));
       if(t.amenity==="waste_basket")bins.push(box(.55,.35,.8,.35));
       if(t.amenity==="post_box")postBoxes.push(box(.8,.45,1.25,.4));
@@ -434,7 +448,7 @@ function addOsmGeoObjects(group,elements,world,roads=[]) {
   const instances=(matrices,color)=>{if(!matrices.length)return;const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color,roughness:.88}),matrices.length);matrices.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;m.castShadow=true;group.add(m);};
   const shapedInstances=(geometry,matrices,color,roughness=.82,metalness=0)=>{if(!matrices.length)return;const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({color,roughness,metalness}),matrices.length);matrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);};
   surface(paths,0xaaa79c);surface(water,0x427f98,.22);surface(crossings,0xf4f1e7);
-  instances(hedges,0x365a34);instances(fences,0x77766c);shapedInstances(new THREE.CylinderGeometry(.045,.07,1,10),lamps,0x4c5556,.5,.65);instances(lampArms,0x4c5556);instances(lampHeads,0xffe6a8);instances(busPoles,0x777d80);instances(busSigns,0x477b9a);instances(signalHeads,0x303638);instances(signalRed,0xb52c27);instances(signalAmber,0xd18a25);instances(signalGreen,0x388b52);instances(benches,0x72583d);instances(benchBacks,0x72583d);instances(benchLegs,0x59432e);shapedInstances(new THREE.CylinderGeometry(.38,.42,1,12),hydrants,0xb64c3c,.58);shapedInstances(new THREE.CylinderGeometry(.42,.34,1,12),bins,0x626765,.82);instances(postBoxes,0xb34b3f);shapedInstances(new THREE.CylinderGeometry(.48,.52,1,16),fountains,0x5e8791,.35);instances(bikeRacks,0x555d5e);instances(signals,0x444b4c);
+  instances(hedges,0x365a34);instances(fences,0x77766c);shapedInstances(new THREE.CylinderGeometry(.045,.07,1,10),lamps,0x4c5556,.5,.65);instances(lampArms,0x4c5556);instances(lampHeads,0xffe6a8);instances(busPoles,0x777d80);instances(busSigns,0x477b9a);instances(signalHeads,0x303638);instances(signalRed,0xb52c27);instances(signalAmber,0xd18a25);instances(signalGreen,0x388b52);instances(benches,0x72583d);instances(benchBacks,0x72583d);instances(benchLegs,0x343b3c);instances(benchSeatSlats,0x806044);instances(benchBackSlats,0x806044);instances(benchRails,0x343b3c);shapedInstances(new THREE.CylinderGeometry(.38,.42,1,12),hydrants,0xb64c3c,.58);shapedInstances(new THREE.CylinderGeometry(.42,.34,1,12),bins,0x626765,.82);instances(postBoxes,0xb34b3f);shapedInstances(new THREE.CylinderGeometry(.48,.52,1,16),fountains,0x5e8791,.35);instances(bikeRacks,0x555d5e);instances(signals,0x444b4c);
   for(const lamp of lampLights.slice(0,24)){const light=new THREE.PointLight(0xffdca0,0,17,2);light.position.set(lamp.x,lamp.y,lamp.z);light.userData.streetLamp=true;group.add(light);}
   if(trees.length){const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.2,1,6),new THREE.MeshStandardMaterial({color:0x59432e}),trees.length),crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x42633d,roughness:1}),trees.length);
     trees.forEach((v,i)=>{const base=world.heightAt(v.x,v.z);trunk.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.42,v.z),new THREE.Quaternion(),new THREE.Vector3(1,v.h*.84,1)));crown.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.78,v.z),new THREE.Quaternion(),new THREE.Vector3(v.r,v.h*.42,v.r)));});
@@ -637,7 +651,7 @@ function makeRoadGeometry(feature, world) {
         [b.x-nx*half,yb+0.14,b.z-nz*half], length);
       if (width >= 3.2) {
         for (const side of [-1, 1]) {
-          const inner = half + 0.18, outer = half + (width < 5 ? 1.35 : 2.0);
+          const inner = half + 0.20, outer = half + (width < 5 ? 1.05 : width < 7 ? 1.65 : 2.15);
           pushQuad(sidewalks,
             [a.x+nx*inner*side,ya+0.25,a.z+nz*inner*side],
             [a.x+nx*outer*side,ya+0.25,a.z+nz*outer*side],

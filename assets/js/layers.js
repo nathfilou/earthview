@@ -24,3 +24,11 @@ export function setBuildings(map, enabled) {
 export function setRoads(map, enabled) {
   for (const layer of map.getStyle().layers) if (layer.type === "line" && /road|street|transport/i.test(layer.id)) map.setLayoutProperty(layer.id, "visibility", enabled ? "visible" : "none");
 }
+export function addPilotBoundary(map, geojson) {
+  if (map.getLayer("ev-pilot-fill")) map.removeLayer("ev-pilot-fill");
+  if (map.getLayer("ev-pilot-outline")) map.removeLayer("ev-pilot-outline");
+  if (map.getSource("ev-pilot-boundary")) map.removeSource("ev-pilot-boundary");
+  map.addSource("ev-pilot-boundary", { type: "geojson", data: geojson });
+  map.addLayer({ id: "ev-pilot-fill", type: "fill", source: "ev-pilot-boundary", paint: { "fill-color": "#4bb9a0", "fill-opacity": 0.055 } });
+  map.addLayer({ id: "ev-pilot-outline", type: "line", source: "ev-pilot-boundary", paint: { "line-color": "#74e0c4", "line-width": 2.5, "line-opacity": 0.95 } });
+}

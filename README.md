@@ -1,15 +1,18 @@
 # EarthView
 
-**EarthView est un jeu d'exploration 3D du monde réel**, pas une carte 3D. Le dépôt contient maintenant un premier prototype jouable basé sur Three.js, avec déplacement libre, caméra à la première ou troisième personne et un terrain local de test.
+**EarthView est un véritable jeu d'exploration 3D du monde réel**, pas une carte 3D. Le prototype Three.js comprend le déplacement libre et commence à afficher le relief, les photos aériennes, les bâtiments et les routes réels autour du joueur.
 
 ## Prototype actuel
 
 - Moteur 3D WebGL avec Three.js, JavaScript natif ES modules, HTML et CSS.
 - Déplacement WASD / flèches, course avec Shift, regard à la souris via Pointer Lock.
 - Bascule première / troisième personne.
-- Terrain réel du Pas-de-Calais chargé à la demande depuis le service altimétrique IGN RGE ALTI, découpé en chunks de 256 m et échantillonné sur une grille de 65 × 65 points (pas de 4 m). Éclairage solaire lié à l'heure locale.
+- Relief réel RGE ALTI streamé directement depuis l’IGN par chunks de 256 m (grille 65 × 65, pas de 4 m).
+- Orthophotos aériennes BD ORTHO demandées par WMS pour chaque chunk, en 512 × 512 pixels.
+- Empreintes BD TOPO des bâtiments extrudées en volumes 3D ; hauteurs IGN utilisées quand elles existent.
+- Tronçons routiers BD TOPO convertis en rubans 3D posés sur le relief ; requêtes locales renouvelées pendant le déplacement.
 - Coordonnées géographiques approximatives calculées depuis la zone de départ du Pas-de-Calais.
-- Aucun pack de textures ou de modèles volumineux : texture du sol générée en mémoire, géométries simples et arbres instanciés.
+- Aucun gros jeu de données stocké dans le dépôt : les ressources géographiques sont streamées directement depuis l’IGN et libérées hors zone.
 
 **Limite importante :** les volumes utilisent les empreintes BD TOPO, mais les façades, fenêtres, toitures détaillées et intérieurs ne sont pas encore reconstruits. Les routes sont simplifiées pour le rendu. La couverture dépend des données disponibles ; l’accès WFS et l’alignement complet doivent encore être validés dans le navigateur.
 
@@ -49,7 +52,7 @@ Le VPS dispose d'environ 10 Mbit/s : ne pas l'utiliser comme proxy pour les orth
 
 - Ajouter le fallback mondial Copernicus DEM et améliorer la résolution adaptative du relief.
 - Ajouter le streaming de chunks, le LOD et la libération des ressources hors champ.
-- Améliorer le rendu architectural (toitures/façades), ajouter végétation réelle, orthophotos et collisions.
+- Améliorer le rendu architectural (toitures/façades), ajouter végétation réelle et collisions.
 - Ajouter collisions, gravité, interaction et exploration des intérieurs.
 - Ajouter une météo 3D et un environnement dynamique crédibles.
 - Mesurer FPS, mémoire GPU, RAM, stockage cache et débit réseau sur la machine cible.

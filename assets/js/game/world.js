@@ -49,7 +49,7 @@ async function fetchElevationGrid(tx, tz) {
   const centerX = tx * CHUNK_SIZE, centerZ = tz * CHUNK_SIZE;
   const longitudeScale = 111320 * Math.cos(ANCHOR.lat * Math.PI / 180);
   for (let row = 0; row <= GRID; row++) {
-    const localZ = CHUNK_SIZE / 2 - row * STEP;
+    const localZ = -CHUNK_SIZE / 2 + row * STEP;
     for (let col = 0; col <= GRID; col++) {
       const localX = -CHUNK_SIZE / 2 + col * STEP;
       lons.push((ANCHOR.lon + (centerX + localX) / longitudeScale).toFixed(7));
@@ -82,7 +82,7 @@ function heightAt(x, z) {
   const localX = x - tx * CHUNK_SIZE + CHUNK_SIZE / 2;
   const localZ = z - tz * CHUNK_SIZE + CHUNK_SIZE / 2;
   const gx = THREE.MathUtils.clamp(localX / STEP, 0, GRID);
-  const gz = THREE.MathUtils.clamp((CHUNK_SIZE - localZ) / STEP, 0, GRID);
+  const gz = THREE.MathUtils.clamp((localZ + CHUNK_SIZE / 2) / STEP, 0, GRID);
   const x0 = Math.floor(gx), z0 = Math.floor(gz);
   const x1 = Math.min(GRID, x0 + 1), z1 = Math.min(GRID, z0 + 1);
   const fx = gx - x0, fz = gz - z0;

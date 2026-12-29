@@ -2,10 +2,10 @@ import * as THREE from "three";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.48, lon: 2.28 };
-const RADIUS = 350;
+const RADIUS = 220;
 const MAX_BUILDINGS = 1400;
 const MAX_ROADS = 900;
-const REFRESH_DISTANCE = 300;
+const REFRESH_DISTANCE = 140;
 
 let activeKey = "";
 let controller = null;
@@ -201,7 +201,7 @@ export function createRealFeatures(scene, world) {
   let lastX = Infinity, lastZ = Infinity;
 
   async function update(position, force = false) {
-    if (world.baseAltitude === null || world.readyChunks < 9) return;
+    if (world.baseAltitude === null || !world.isAreaReady(position.x, position.z, RADIUS)) return;
     if (!force && Math.hypot(position.x - lastX, position.z - lastZ) < REFRESH_DISTANCE) return;
     lastX = position.x; lastZ = position.z;
     const centerLat = ANCHOR.lat + position.z / 111320;

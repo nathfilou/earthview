@@ -11,7 +11,7 @@
 - Coordonnées géographiques approximatives calculées depuis la zone de départ du Pas-de-Calais.
 - Aucun pack de textures ou de modèles volumineux : texture du sol générée en mémoire, géométries simples et arbres instanciés.
 
-**Limite importante :** le terrain, les arbres et les maisons visibles dans ce prototype sont provisoires et procéduraux. Ils ne représentent pas encore fidèlement les vrais paysages, routes et bâtiments du Pas-de-Calais. Le but de cette première étape est de valider le vrai contrôleur de jeu et le rendu 3D avant de brancher les données géographiques réelles.
+**Limite importante :** les volumes utilisent les empreintes BD TOPO, mais les façades, fenêtres, toitures détaillées et intérieurs ne sont pas encore reconstruits. Les routes sont simplifiées pour le rendu. La couverture dépend des données disponibles ; l’accès WFS et l’alignement complet doivent encore être validés dans le navigateur.
 
 ## Commandes
 
@@ -49,7 +49,7 @@ Le VPS dispose d'environ 10 Mbit/s : ne pas l'utiliser comme proxy pour les orth
 
 - Ajouter le fallback mondial Copernicus DEM et améliorer la résolution adaptative du relief.
 - Ajouter le streaming de chunks, le LOD et la libération des ressources hors champ.
-- Construire routes et bâtiments depuis les données géographiques réelles.
+- Améliorer le rendu architectural (toitures/façades), ajouter végétation réelle, orthophotos et collisions.
 - Ajouter collisions, gravité, interaction et exploration des intérieurs.
 - Ajouter une météo 3D et un environnement dynamique crédibles.
 - Mesurer FPS, mémoire GPU, RAM, stockage cache et débit réseau sur la machine cible.

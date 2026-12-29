@@ -69,11 +69,6 @@ async function fetchOsm(bbox, signal) {
     'node["railway"~"^(station|halt|tram_stop)$"](' + box + ');' +
     'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking)$"](' + box + ');' +
     'node["public_transport"="platform"](' + box + ');' +
-    'node["name"]["amenity"](' + box + ');' +
-    'node["name"]["shop"](' + box + ');' +
-    'node["name"]["tourism"](' + box + ');' +
-    'node["name"]["historic"](' + box + ');' +
-    'node["name"]["leisure"](' + box + ');' +
     ");out center geom;";
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), 18000);
@@ -880,7 +875,7 @@ export function createRealFeatures(scene, world) {
       lastX = position.x; lastZ = position.z;
       retryAfter = 0;
       if (statusNode) statusNode.textContent =
-        "IGN BD TOPO · " + buildings.length + " bâtiments · " + roads.length + " routes · " + vegetation.length + " zones végétales · " + (water.length + streams.length) + " éléments d’eau · " + trees.length + " arbres · OSM " + osmElements.filter(item => item.type === "node" && item.tags?.name && (item.tags.amenity || item.tags.shop || item.tags.tourism || item.tags.historic || item.tags.leisure)).length + " lieux nommés · " + osmElements.filter(item => item.type === "way" && item.tags?.railway).length + " voies ferrées";
+        "IGN BD TOPO · " + buildings.length + " bâtiments · " + roads.length + " routes · " + vegetation.length + " zones végétales · " + (water.length + streams.length) + " éléments d’eau · " + trees.length + " arbres · OSM " + osmElements.filter(item => item.type === "node" && (item.tags?.natural === "tree" || item.tags?.entrance || item.tags?.highway || item.tags?.amenity || item.tags?.public_transport)).length + " objets géographiques OSM · " + osmElements.filter(item => item.type === "way" && item.tags?.railway).length + " voies ferrées";
     } catch (error) {
       if (error.name === "AbortError") return;
       retryAfter = Date.now() + 5000;

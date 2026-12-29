@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSurfaceTexture } from "./materials.js?build=0016";
+import { getSurfaceTexture } from "./materials.js?build=0017";
 
 const groundTexture = getSurfaceTexture("grass");
 groundTexture.repeat.set(24, 24);
@@ -209,7 +209,10 @@ export function createWorld(scene) {
   const sun = new THREE.DirectionalLight(0xffe6c1, 1.8);
   sun.position.set(-80, 140, 70);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.00018;
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.radius = 5;
   sun.shadow.camera.left = sun.shadow.camera.bottom = -90;
   sun.shadow.camera.right = sun.shadow.camera.top = 90;
   scene.add(sun);

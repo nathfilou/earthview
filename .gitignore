@@ -7,3 +7,19 @@ dist/
 .DS_Store
 Thumbs.db
 *.log
+
+
+# Données géographiques volumineuses : jamais dans Git
+/data/
+/datasets/
+/cache/
+/tmp-data/
+*.pbf
+*.osm
+*.las
+*.laz
+*.copc.laz
+*.tif
+*.tiff
+*.pmtiles
+*.mbtiles

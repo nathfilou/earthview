@@ -101,10 +101,10 @@ export function refreshIgnVectorData(map, onStatus = () => {}) {
     onStatus(failed ? "BD TOPO · " + count + " objets · " + failed + " couche(s) indisponible(s)" : "BD TOPO · " + count + " objets dans la vue");
   }, 650);
 }
-export async function updateRgeElevation(lng, lat) {
+export async function updateRgeElevation(lng, lat, signal) {
   const url = new URL("https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json");
   url.search = new URLSearchParams({ lon: String(lng), lat: String(lat), resource: "ign_rge_alti_wld" });
-  const response = await fetch(url);
+  const response = await fetch(url, { signal });
   if (!response.ok) throw new Error("RGE ALTI HTTP " + response.status);
   const data = await response.json();
   const z = data.elevations?.[0]?.z;

@@ -1,9 +1,9 @@
 import * as THREE from "three";
-const BUILD_NUMBER = "0018";
-import { createWorld } from "./world.js?build=0018";
-import { createPlayer } from "./player.js?build=0018";
-import { createRealFeatures } from "./features.js?build=0018";
-import { createWeather } from "./weather.js?build=0018";
+const BUILD_NUMBER = "0019";
+import { createWorld } from "./world.js?build=0019";
+import { createPlayer } from "./player.js?build=0019";
+import { createRealFeatures } from "./features.js?build=0019";
+import { createWeather } from "./weather.js?build=0019";
 
 const $ = id => document.getElementById(id);
 const status = $("game-status");
@@ -74,14 +74,15 @@ function resize() {
 window.addEventListener("resize", resize);
 $("camera-mode").addEventListener("click", () => {
   player.toggleCamera();
+  $("game").classList.toggle("third-person", player.mode === "third");
+  $("camera-mode").blur();
   $("camera-mode").textContent = player.mode === "first" ? "Vue : première personne" : "Vue : troisième personne";
 });
 $("start-game").addEventListener("click", () => {
-  player.requestPointerLock();
-  $("start-game").hidden = true;
+  player.requestPointerLock().then(() => { $("start-game").hidden = true; }).catch(() => { $("start-game").hidden = true; });
 });
 renderer.domElement.addEventListener("click", () => {
-  if (!player.isLocked) player.requestPointerLock();
+  if (!player.isLocked) player.requestPointerLock().catch(() => {});
 });
 document.addEventListener("pointerlockchange", () => {
   player.isLocked = document.pointerLockElement === renderer.domElement;
@@ -92,7 +93,7 @@ document.addEventListener("keydown", event => {
   if (event.code === "Escape") $("start-game").hidden = false;
 });
 updateEnvironment();
-environmentTimer = window.setInterval(updateEnvironment, 30000);
+environmentTimer = window.setInterval(updateEnvironment, 1000);
 status.textContent = "Monde local chargé · moteur 3D actif";
 $("location-label").textContent = "Béthune · centre-ville (zone de test)";
 function animate() {

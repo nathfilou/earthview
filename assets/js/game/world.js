@@ -160,9 +160,6 @@ function heightAt(x, z) {
   const b = THREE.MathUtils.lerp(at(x0,z1), at(x1,z1), fx);
   return THREE.MathUtils.lerp(a, b, fz) - baseAltitude;
 }
-function setStatus(message) {
-  if (statusNode) statusNode.textContent = message;
-}
 async function pumpQueue(scene) {
   if (loading) return;
   loading = true;
@@ -212,10 +209,8 @@ export function createWorld(scene) {
   function update(position) {
     const centerX = Math.floor((position.x + CHUNK_SIZE / 2) / CHUNK_SIZE);
     const centerZ = Math.floor((position.z + CHUNK_SIZE / 2) / CHUNK_SIZE);
-    const wanted = [];
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       const tx = centerX + dx, tz = centerZ + dz, key = tileKey(tx, tz);
-      wanted.push({ tx, tz, distance: dx * dx + dz * dz });
       const existing = chunks.get(key);
       if (!existing) {
         chunks.set(key, { status: "queued", mesh: null, elevations: null, imagery: "pending" });

@@ -7,7 +7,7 @@
 - Moteur 3D WebGL avec Three.js, JavaScript natif ES modules, HTML et CSS.
 - Déplacement WASD / flèches, course avec Shift, regard à la souris via Pointer Lock.
 - Bascule première / troisième personne.
-- Terrain de test procédural, végétation instanciée, quelques bâtiments simples, éclairage solaire lié à l'heure locale.
+- Terrain réel du Pas-de-Calais chargé à la demande depuis le service altimétrique IGN RGE ALTI, découpé en chunks de 256 m et maillé en 32 × 32 cellules. Éclairage solaire lié à l'heure locale.
 - Coordonnées géographiques approximatives calculées depuis la zone de départ du Pas-de-Calais.
 - Aucun pack de textures ou de modèles volumineux : texture du sol générée en mémoire, géométries simples et arbres instanciés.
 

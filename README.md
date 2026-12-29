@@ -8,9 +8,9 @@
 - Déplacement WASD / flèches, course avec Shift, regard à la souris via Pointer Lock.
 - Bascule première / troisième personne.
 - Relief réel RGE ALTI streamé directement depuis l’IGN par chunks de 256 m (grille 65 × 65, pas de 4 m).
-- Orthophotos aériennes IGN demandées par WMS pour chaque chunk (512 × 512), avec tentative de la couche haute résolution BD ORTHO 20 cm puis repli sur la couche photographique standard.
+- Orthophotos aériennes IGN demandées par WMS pour chaque chunk (1024 × 1024), affichées sans dépendre de l'éclairage nocturne, avec tentative de la couche haute résolution BD ORTHO 20 cm puis repli sur la couche photographique standard.
 - Textures de surface pour façades, briques, pierre, enduit, béton, bois, tuiles, ardoises, métal et asphalte ; choix guidé par les attributs de matériaux BD TOPO quand ils sont renseignés.
-- Empreintes BD TOPO des bâtiments extrudées en volumes 3D ; hauteurs IGN utilisées quand elles existent.
+- Empreintes BD TOPO des bâtiments extrudées en volumes 3D ; hauteurs BD TOPO utilisées quand elles existent.
 - Tronçons routiers BD TOPO convertis en rubans 3D posés sur le relief ; requêtes locales renouvelées pendant le déplacement.
 - Coordonnées géographiques approximatives calculées depuis la centre-ville de Béthune, dans le Pas-de-Calais.
 - Aucun gros jeu de données stocké dans le dépôt : les ressources géographiques sont streamées directement depuis l’IGN et libérées hors zone.

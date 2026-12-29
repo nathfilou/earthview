@@ -14,18 +14,19 @@ let lastKey = "";
 function addLayer(map, item) {
   if (!map.getSource(item.id)) map.addSource(item.id, { type: "geojson", data: empty });
   if (map.getLayer(item.id)) return;
+  const firstLabel = map.getStyle().layers.find(layer => layer.type === "symbol")?.id;
   if (item.layer === "fill-extrusion") map.addLayer({ id: item.id, type: "fill-extrusion", source: item.id, minzoom: 12, paint: {
     "fill-extrusion-color": item.color,
     "fill-extrusion-height": ["max", 2.5, ["to-number", ["get", "hauteur"], 7]],
     "fill-extrusion-base": 0,
     "fill-extrusion-opacity": 0.94
-  }});
+  }}, firstLabel);
   else if (item.layer === "line") map.addLayer({ id: item.id, type: "line", source: item.id, minzoom: 11, paint: {
     "line-color": item.color,
     "line-width": item.id.endsWith("roads") ? ["interpolate", ["linear"], ["zoom"], 11, 0.6, 16, 2.4] : 1.5,
     "line-opacity": 0.88
-  }});
-  else map.addLayer({ id: item.id, type: "fill", source: item.id, minzoom: 12, paint: { "fill-color": item.color, "fill-opacity": 0.32, "fill-outline-color": "#54724f" }});
+  }}, firstLabel);
+  else map.addLayer({ id: item.id, type: "fill", source: item.id, minzoom: 12, paint: { "fill-color": item.color, "fill-opacity": 0.32, "fill-outline-color": "#54724f" }}, firstLabel);
 }
 function bboxFor(map) {
   const b = map.getBounds();

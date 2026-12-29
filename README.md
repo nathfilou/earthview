@@ -7,7 +7,7 @@
 - Moteur 3D WebGL avec Three.js, JavaScript natif ES modules, HTML et CSS.
 - Déplacement WASD / flèches, course avec Shift, regard à la souris via Pointer Lock.
 - Bascule première / troisième personne.
-- Terrain réel du Pas-de-Calais chargé à la demande depuis le service altimétrique IGN RGE ALTI, découpé en chunks de 256 m et maillé en 32 × 32 cellules. Éclairage solaire lié à l'heure locale.
+- Terrain réel du Pas-de-Calais chargé à la demande depuis le service altimétrique IGN RGE ALTI, découpé en chunks de 256 m et échantillonné sur une grille de 65 × 65 points (pas de 4 m). Éclairage solaire lié à l'heure locale.
 - Coordonnées géographiques approximatives calculées depuis la zone de départ du Pas-de-Calais.
 - Aucun pack de textures ou de modèles volumineux : texture du sol générée en mémoire, géométries simples et arbres instanciés.
 
@@ -47,7 +47,7 @@ Le VPS dispose d'environ 10 Mbit/s : ne pas l'utiliser comme proxy pour les orth
 
 ## Étapes à venir
 
-- Remplacer le relief procédural par des tuiles d'altitude réelles (RGE ALTI pour la France, DEM global pour l'extension mondiale).
+- Ajouter le fallback mondial Copernicus DEM et améliorer la résolution adaptative du relief.
 - Ajouter le streaming de chunks, le LOD et la libération des ressources hors champ.
 - Construire routes et bâtiments depuis les données géographiques réelles.
 - Ajouter collisions, gravité, interaction et exploration des intérieurs.

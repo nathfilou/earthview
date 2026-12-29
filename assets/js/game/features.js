@@ -601,6 +601,69 @@ function mergeGeometries(geometries, rebuildBuildingUVs = false) {
   return merged;
 }
 
+const COLLISION_CELL_SIZE = 16;
+
+function pointInRing(x, z, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i], b = ring[j];
+    const crosses = ((a.z > z) !== (b.z > z)) &&
+      (x < (b.x - a.x) * (z - a.z) / ((b.z - a.z) || 1e-9) + a.x);
+    if (crosses) inside = !inside;
+  }
+  return inside;
+}
+
+function segmentDistanceSquared(x, z, a, b) {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const lengthSq = dx * dx + dz * dz;
+  const t = lengthSq ? THREE.MathUtils.clamp(((x-a.x)*dx + (z-a.z)*dz) / lengthSq, 0, 1) : 0;
+  const px = a.x + dx*t, pz = a.z + dz*t;
+  return (x-px)*(x-px) + (z-pz)*(z-pz);
+}
+
+function createBuildingCollisionIndex(features) {
+  const cells = new Map();
+  const cellKey = (x,z) => x + ":" + z;
+  for (const feature of features) {
+    for (const polygon of polygonsOf(feature.geometry)) {
+      if (!polygon[0] || polygon[0].length < 4) continue;
+      const rings = polygon.map(ring => ring.map(toLocal));
+      const outer = rings[0];
+      const minX = Math.min(...outer.map(p=>p.x)), maxX = Math.max(...outer.map(p=>p.x));
+      const minZ = Math.min(...outer.map(p=>p.z)), maxZ = Math.max(...outer.map(p=>p.z));
+      if ((maxX-minX) * (maxZ-minZ) > 250000) continue;
+      const building = { rings, minX, maxX, minZ, maxZ };
+      const minCellX = Math.floor(minX/COLLISION_CELL_SIZE), maxCellX = Math.floor(maxX/COLLISION_CELL_SIZE);
+      const minCellZ = Math.floor(minZ/COLLISION_CELL_SIZE), maxCellZ = Math.floor(maxZ/COLLISION_CELL_SIZE);
+      for (let cz=minCellZ; cz<=maxCellZ; cz++) for (let cx=minCellX; cx<=maxCellX; cx++) {
+        const key = cellKey(cx,cz);
+        if (!cells.has(key)) cells.set(key,[]);
+        cells.get(key).push(building);
+      }
+    }
+  }
+  return (x,z,radius=0.38) => {
+    const minCellX = Math.floor((x-radius)/COLLISION_CELL_SIZE), maxCellX = Math.floor((x+radius)/COLLISION_CELL_SIZE);
+    const minCellZ = Math.floor((z-radius)/COLLISION_CELL_SIZE), maxCellZ = Math.floor((z+radius)/COLLISION_CELL_SIZE);
+    const checked = new Set();
+    for (let cz=minCellZ; cz<=maxCellZ; cz++) for (let cx=minCellX; cx<=maxCellX; cx++) {
+      for (const building of cells.get(cellKey(cx,cz)) || []) {
+        if (checked.has(building)) continue;
+        checked.add(building);
+        if (x+radius < building.minX || x-radius > building.maxX || z+radius < building.minZ || z-radius > building.maxZ) continue;
+        const outer = building.rings[0];
+        if (pointInRing(x,z,outer) && !building.rings.slice(1).some(hole=>pointInRing(x,z,hole))) return true;
+        const limit = radius*radius;
+        for (const ring of building.rings) {
+          for (let i=1;i<ring.length;i++) if (segmentDistanceSquared(x,z,ring[i-1],ring[i]) < limit) return true;
+        }
+      }
+    }
+    return false;
+  };
+}
+
 function buildScene(features, roads, vegetation, water, streams, trees, osmElements, world) {
   const group = new THREE.Group(), byMaterial = new Map();
   for (const feature of features) {
@@ -703,9 +766,10 @@ export function createRealFeatures(scene, world) {
   statusNode = document.getElementById("city-status");
   let lastX = Infinity, lastZ = Infinity;
   let retryAfter = 0;
+  let buildingCollision = () => false;
 
   async function update(position, force = false) {
-    if (world.baseAltitude === null || !world.isAreaReady(position.x, position.z)) return;
+    if (world.baseAltitude === null || !world.isAreaReady(position.x, position.z, RADIUS)) return;
     if (Date.now() < retryAfter) return;
     if (!force && Math.hypot(position.x - lastX, position.z - lastZ) < REFRESH_DISTANCE) return;
     const centerLat = ANCHOR.lat + position.z / 111320;
@@ -732,6 +796,7 @@ export function createRealFeatures(scene, world) {
       ]);
       if (signal.aborted || key !== activeKey) return;
       const next = buildScene(buildings, roads, vegetation, water, streams, trees, osmElements, world);
+      buildingCollision = createBuildingCollisionIndex(buildings);
       scene.add(next);
       const previous = root;
       root = next;
@@ -751,9 +816,11 @@ export function createRealFeatures(scene, world) {
 
   return {
     update,
+    collides(x, z) { return buildingCollision(x, z); },
     dispose() {
       if (controller) controller.abort();
       if (root) { scene.remove(root); disposeGroup(root); root = null; }
+      buildingCollision = () => false;
     }
   };
 }

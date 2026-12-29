@@ -145,13 +145,68 @@ export function getSurfaceTexture(kind) {
   return textureCache.get(kind) || makeCanvasTexture(kind);
 }
 
+const POLYHAVEN_ASSETS = {
+  plaster: "plastered_wall_02",
+  brick: "brick_wall_02",
+  stone: "stone_brick_wall_001",
+  concrete: "concrete_wall_001",
+  tile: "roof_tiles",
+  slate: "roof_slates_03"
+};
+const remoteTexturePromises = new Map();
+const remoteTextureLoader = new THREE.TextureLoader();
+function loadPolyHavenTexture(asset, channel) {
+  const key = asset + ":" + channel;
+  if (remoteTexturePromises.has(key)) return remoteTexturePromises.get(key);
+  const url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/" +
+    asset + "/" + asset + "_" + channel + "_1k.jpg";
+  const promise = new Promise(resolve => {
+    remoteTextureLoader.load(url, texture => {
+      texture.colorSpace = channel === "diff" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = 8;
+      texture.generateMipmaps = true;
+      resolve(texture);
+    }, undefined, error => {
+      console.warn("EarthView texture Poly Haven indisponible :", asset, channel, error);
+      resolve(null);
+    });
+  });
+  remoteTexturePromises.set(key, promise);
+  return promise;
+}
+
+function attachPolyHavenPbr(material, kind) {
+  const asset = POLYHAVEN_ASSETS[kind];
+  if (!asset) return;
+  material.addEventListener("dispose", () => { material.userData.disposed = true; });
+  Promise.all([
+    loadPolyHavenTexture(asset, "diff"),
+    loadPolyHavenTexture(asset, "nor_gl"),
+    loadPolyHavenTexture(asset, "rough")
+  ]).then(([diffuse, normal, roughness]) => {
+    if (material.userData.disposed) return;
+    if (diffuse) material.map = diffuse;
+    if (normal) {
+      material.normalMap = normal;
+      material.normalScale.set(0.52, 0.52);
+    }
+    if (roughness) material.roughnessMap = roughness;
+    if (diffuse || normal || roughness) {
+      if (material.bumpMap) {
+        material.bumpMap.dispose();
+        material.bumpMap = null;
+      }
+      material.needsUpdate = true;
+    }
+  });
+}
+
 export function getBuildingMaterials(wallKind, roofKind) {
   const wall = getSurfaceTexture(wallKind);
   const roof = getSurfaceTexture(roofKind);
   wall.wrapS = wall.wrapT = THREE.RepeatWrapping;
   roof.wrapS = roof.wrapT = THREE.RepeatWrapping;
-  wall.repeat.set(1, 1);
-  roof.repeat.set(1, 1);
   wall.anisotropy = roof.anisotropy = 16;
   const roofBump = roof.clone();
   roofBump.colorSpace = THREE.NoColorSpace;
@@ -159,16 +214,17 @@ export function getBuildingMaterials(wallKind, roofKind) {
   const wallBump = wall.clone();
   wallBump.colorSpace = THREE.NoColorSpace;
   wallBump.needsUpdate = true;
-  return [
-    new THREE.MeshStandardMaterial({
-      map: roof, bumpMap: roofBump, bumpScale: roofKind === "tile" || roofKind === "slate" ? 0.12 : 0.045,
-      roughness: 0.9, metalness: 0.02, side: THREE.DoubleSide
-    }),
-    new THREE.MeshStandardMaterial({
-      map: wall, bumpMap: wallBump, bumpScale: wallKind === "brick" || wallKind === "stone" ? 0.075 : 0.035,
-      roughness: 0.94, metalness: 0, side: THREE.DoubleSide
-    })
-  ];
+  const roofMaterial = new THREE.MeshStandardMaterial({
+    map: roof, bumpMap: roofBump, bumpScale: roofKind === "tile" || roofKind === "slate" ? 0.12 : 0.045,
+    roughness: 0.9, metalness: 0.02, side: THREE.DoubleSide
+  });
+  const wallMaterial = new THREE.MeshStandardMaterial({
+    map: wall, bumpMap: wallBump, bumpScale: wallKind === "brick" || wallKind === "stone" ? 0.075 : 0.035,
+    roughness: 0.94, metalness: 0, side: THREE.DoubleSide
+  });
+  attachPolyHavenPbr(wallMaterial, wallKind);
+  attachPolyHavenPbr(roofMaterial, roofKind);
+  return [roofMaterial, wallMaterial];
 }
 
 export function getRoadMaterial() {

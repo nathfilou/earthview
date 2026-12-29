@@ -114,11 +114,11 @@
     },
     {
       "id": "osm",
-      "name": "OpenStreetMap via OpenFreeMap",
+      "name": "OpenStreetMap — occupation du sol et détails urbains",
       "provider": "OpenStreetMap / OpenFreeMap",
       "format": "tuiles vectorielles",
       "integration": "active-client",
-      "mode": "requêtes Overpass ciblées autour du joueur : occupation du sol, parcs, voies ferrées et lieux nommés ; aucun dump complet ni stockage permanent",
+      "mode": "Overpass à la demande : landuse, forêts, parcs, terrains de jeu, parkings, rivières/canaux, chemins piétons/cycles, haies/clôtures, lignes électriques, voies ferrées, arbres, entrées, arrêts, lampadaires, bancs, fontaines, boîtes aux lettres et mobilier urbain ; sans dump local",
       "localStorageBytes": 0
     },
     {
@@ -306,6 +306,35 @@
       "format": "API images",
       "integration": "review-required",
       "mode": "photos de rue ; licence et droits dérivés à confirmer"
+    },
+    {
+      "id": "bdtopo-sports",
+      "name": "Terrains de sport IGN",
+      "provider": "IGN Géoplateforme",
+      "format": "WFS 2.0 GeoJSON",
+      "integration": "active-client",
+      "mode": "Polygones WFS ciblés au voisinage du joueur",
+      "localStorageBytes": 0,
+      "layer": "BDTOPO_V3:terrain_de_sport"
+    },
+    {
+      "id": "bdtopo-parks",
+      "name": "Parcs et réserves IGN",
+      "provider": "IGN Géoplateforme",
+      "format": "WFS 2.0 GeoJSON",
+      "integration": "active-client",
+      "mode": "Polygones WFS ciblés au voisinage du joueur",
+      "localStorageBytes": 0,
+      "layer": "BDTOPO_V3:parc_ou_reserve"
+    },
+    {
+      "id": "polyhaven-pbr",
+      "name": "Matériaux PBR photographiques",
+      "provider": "Poly Haven",
+      "format": "Textures JPEG 1K — diffuse, normal, roughness",
+      "integration": "active-client",
+      "mode": "chargement direct navigateur via CDN ; matériaux CC0 ; fallback local si indisponible ; pas de stockage VPS",
+      "localStorageBytes": 0
     }
   ]
 }

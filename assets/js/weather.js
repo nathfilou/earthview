@@ -29,7 +29,7 @@ function render(data) {
   document.getElementById("weather-rain").textContent = Number(current.precipitation).toFixed(1) + " mm";
   const time = new Date(current.time);
   document.getElementById("weather-updated").textContent = "Modèle météo · " + time.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  onWeather({ code: current.weather_code, wind: current.wind_speed_10m, clouds: current.cloud_cover,
+  onWeather({ code: current.weather_code, wind: current.wind_speed_10m, timezone: data.timezone, clouds: current.cloud_cover,
     precipitation: current.precipitation, temperature: current.temperature_2m, isDay: current.is_day });
 }
 

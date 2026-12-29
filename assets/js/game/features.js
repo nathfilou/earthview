@@ -942,7 +942,8 @@ export function createRealFeatures(scene, world) {
 
   return {
     update,
-    collides(x, z) { return buildingCollision(x, z); },\n    updateStreetLights(daylight) { if(root) root.traverse(object=>{if(object.isPointLight&&object.userData.streetLamp)object.intensity=(1-daylight)*1.9;}); },
+    collides(x, z) { return buildingCollision(x, z); },
+    updateStreetLights(daylight) { if(root) root.traverse(object=>{if(object.isPointLight&&object.userData.streetLamp)object.intensity=(1-daylight)*1.9;}); },
     dispose() {
       if (controller) controller.abort();
       if (root) { scene.remove(root); disposeGroup(root); root = null; }

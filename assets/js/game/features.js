@@ -158,14 +158,15 @@ function makeRoadGeometry(feature, world) {
 }
 
 function mergeGeometries(geometries) {
-  const positions = [], normals = [], indices = [], groups = [];
+  const positions = [], normals = [], uvs = [], indices = [], groups = [];
   let offset = 0;
   for (const source of geometries) {
     const geometry = source.index ? source.toNonIndexed() : source;
-    const p = geometry.attributes.position, n = geometry.attributes.normal;
+    const p = geometry.attributes.position, n = geometry.attributes.normal, uv = geometry.attributes.uv;
     for (let i = 0; i < p.count; i++) {
       positions.push(p.getX(i), p.getY(i), p.getZ(i));
-      normals.push(n.getX(i), n.getY(i), n.getZ(i));
+      normals.push(n ? n.getX(i) : 0, n ? n.getY(i) : 1, n ? n.getZ(i) : 0);
+      uvs.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
       indices.push(offset + i);
     }
     if (geometry.groups?.length) {
@@ -183,6 +184,7 @@ function mergeGeometries(geometries) {
   const merged = new THREE.BufferGeometry();
   merged.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   merged.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  merged.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   merged.setIndex(indices);
   for (const part of groups) merged.addGroup(part.start, part.count, part.materialIndex);
   merged.computeBoundingSphere();

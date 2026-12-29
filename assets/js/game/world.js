@@ -10,6 +10,7 @@ groundBump.needsUpdate = true;
 
 const API = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json";
 const RESOURCE = "ign_rge_alti_wld";
+const ORTHO_WMS = "https://data.geopf.fr/wms-r/wms";
 const CHUNK_SIZE = 256;
 const GRID = 64;
 const STEP = CHUNK_SIZE / GRID;
@@ -26,7 +27,10 @@ function updateTerrainStatus() {
   const ready = [...chunks.values()].filter(c => c.status === "ready").length;
   const pending = [...chunks.values()].filter(c => c.status === "loading").length;
   const errors = [...chunks.values()].filter(c => c.status === "error").length;
-  if (ready) statusNode.textContent = "Relief IGN RGE ALTI · " + ready + " tuiles · sol naturel détaillé";
+  if (ready) {
+    const ortho = [...chunks.values()].filter(c => c.status === "ready" && c.texture).length;
+    statusNode.textContent = "IGN RGE ALTI · " + ready + " tuiles · BD ORTHO " + ortho + "/" + ready + " chargées";
+  }
   else if (pending) statusNode.textContent = "Téléchargement du relief IGN… (" + pending + " en cours)";
   else if (errors) statusNode.textContent = lastTerrainMessage + " · " + errors + " erreur(s)";
 }
@@ -111,6 +115,62 @@ function heightAt(x, z) {
   const b = THREE.MathUtils.lerp(at(x0,z1), at(x1,z1), fx);
   return THREE.MathUtils.lerp(a, b, fz) - baseAltitude;
 }
+function orthophotoUrl(tx, tz) {
+  const longitudeScale = 111320 * Math.cos(ANCHOR.lat * Math.PI / 180);
+  const centerLon = ANCHOR.lon + (tx * CHUNK_SIZE) / longitudeScale;
+  const centerLat = ANCHOR.lat + (tz * CHUNK_SIZE) / 111320;
+  const halfLon = (CHUNK_SIZE / 2) / longitudeScale;
+  const halfLat = (CHUNK_SIZE / 2) / 111320;
+  const params = new URLSearchParams({
+    SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap",
+    LAYERS: "HR.ORTHOIMAGERY.ORTHOPHOTOS", STYLES: "",
+    CRS: "CRS:84",
+    BBOX: [centerLon-halfLon, centerLat-halfLat, centerLon+halfLon, centerLat+halfLat].join(","),
+    WIDTH: "1024", HEIGHT: "1024", FORMAT: "image/jpeg"
+  });
+  return ORTHO_WMS + "?" + params.toString();
+}
+
+async function loadOrthophoto(tx, tz, state) {
+  const controller = new AbortController();
+  state.imageController = controller;
+  let bitmap = null;
+  try {
+    const response = await fetch(orthophotoUrl(tx, tz), { signal: controller.signal });
+    if (!response.ok) throw new Error("IGN BD ORTHO HTTP " + response.status);
+    const type = response.headers.get("content-type") || "";
+    if (!type.includes("image")) throw new Error("Le flux IGN n’a pas renvoyé une image.");
+    const blob = await response.blob();
+    bitmap = await createImageBitmap(blob, { imageOrientation: "flipY" });
+    if (controller.signal.aborted || chunks.get(tileKey(tx, tz)) !== state || !state.mesh) {
+      bitmap.close();
+      return;
+    }
+    const texture = new THREE.Texture(bitmap);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.flipY = false;
+    texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.anisotropy = 8;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    state.bitmap = bitmap;
+    state.texture = texture;
+    state.mesh.material.map = texture;
+    state.mesh.material.bumpMap = null;
+    state.mesh.material.bumpScale = 0;
+    state.mesh.material.color.set(0xffffff);
+    state.mesh.material.needsUpdate = true;
+    updateTerrainStatus();
+  } catch (error) {
+    if (error.name !== "AbortError") console.warn("EarthView BD ORTHO indisponible pour la tuile", tx, tz, error);
+    if (bitmap) bitmap.close();
+  } finally {
+    if (state.imageController === controller) state.imageController = null;
+  }
+}
+
 async function pumpQueue(scene) {
   if (loading) return;
   loading = true;
@@ -128,6 +188,7 @@ async function pumpQueue(scene) {
       state.mesh = makeTerrainMesh(item.tx, item.tz, elevations);
       scene.add(state.mesh);
       state.status = "ready";
+      loadOrthophoto(item.tx, item.tz, state);
       if (fallback) { scene.remove(fallback); fallback.geometry.dispose(); fallback.material.dispose(); fallback = null; }
       updateTerrainStatus();
     } catch (error) {
@@ -162,7 +223,7 @@ export function createWorld(scene) {
       const tx = centerX + dx, tz = centerZ + dz, key = tileKey(tx, tz);
       const existing = chunks.get(key);
       if (!existing) {
-        chunks.set(key, { status: "queued", mesh: null, elevations: null });
+        chunks.set(key, { status: "queued", mesh: null, elevations: null, texture: null, bitmap: null, imageController: null });
         queue.push({ tx, tz, distance: dx * dx + dz * dz });
       } else if (existing.status === "error") {
         existing.status = "queued";
@@ -173,6 +234,9 @@ export function createWorld(scene) {
     for (const [key, chunk] of chunks) {
       const [tx,tz] = key.split(":").map(Number);
       if (Math.abs(tx-centerX) > 2 || Math.abs(tz-centerZ) > 2) {
+        if (chunk.imageController) chunk.imageController.abort();
+        if (chunk.texture) chunk.texture.dispose();
+        if (chunk.bitmap) chunk.bitmap.close();
         if (chunk.mesh) {
           scene.remove(chunk.mesh);
           chunk.mesh.geometry.dispose();
@@ -199,6 +263,9 @@ export function createWorld(scene) {
   function dispose() {
     queue.length = 0;
     for (const chunk of chunks.values()) {
+      if (chunk.imageController) chunk.imageController.abort();
+      if (chunk.texture) chunk.texture.dispose();
+      if (chunk.bitmap) chunk.bitmap.close();
       if (chunk.mesh) {
         scene.remove(chunk.mesh);
         chunk.mesh.geometry.dispose();

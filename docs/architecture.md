@@ -9,10 +9,12 @@ EarthView est un **jeu vidéo 3D d'exploration libre**. Le joueur se déplace da
 Le premier prototype jouable utilise :
 - Three.js en module ES chargé depuis un CDN ;
 - un contrôleur WASD avec Pointer Lock, course et vues première/troisième personne ;
-- un terrain de test procédural, une végétation instanciée et quelques maisons simples ;
+- un terrain streamé depuis l’API IGN RGE ALTI ;
+- les empreintes et hauteurs de bâtiments BD TOPO converties en volumes 3D ;
+- les axes routiers BD TOPO convertis en rubans 3D.
 - un éclairage solaire basique dérivé de l'heure locale.
 
-Le relief est maintenant demandé au service altimétrique de la Géoplateforme IGN avec la ressource `ign_rge_alti_wld`. Le client échantillonne une grille de 33 × 33 points par chunk de 256 m, construit un maillage Three.js et conserve uniquement les chunks proches du joueur. Les coordonnées restent ancrées autour de 50.48 N, 2.28 E.
+Le relief est demandé au service altimétrique IGN avec la ressource `ign_rge_alti_wld`. Le client échantillonne une grille de 65 × 65 points par chunk de 256 m. Les bâtiments (`BDTOPO_V3:batiment`) et les tronçons routiers (`BDTOPO_V3:troncon_de_route`) sont interrogés par WFS dans une emprise d’environ 700 m autour du joueur. Les empreintes de bâtiments sont extrudées selon leur hauteur connue ou une estimation par étages ; les routes sont rendues en rubans 3D conformés au terrain. Les coordonnées restent ancrées autour de 50.48 N, 2.28 E.
 
 ## Architecture cible
 

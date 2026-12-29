@@ -489,7 +489,7 @@ function buildScene(features, roads, vegetation, water, streams, trees, world) {
   const sidewalkGeometry = mergeGeometries(roadParts.map(part => part?.sidewalks).filter(Boolean));
   if (sidewalkGeometry) {
     const sidewalks = new THREE.Mesh(sidewalkGeometry, new THREE.MeshStandardMaterial({
-      color: 0xaaa79f, roughness: 0.96, metalness: 0
+      color: 0xaaa79f, roughness: 0.96, metalness: 0, side: THREE.DoubleSide
     }));
     sidewalks.frustumCulled = false;
     sidewalks.receiveShadow = true;

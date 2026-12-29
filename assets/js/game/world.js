@@ -85,7 +85,7 @@ function loadOrthophoto(tx, tz, state) {
 function makeFallback() {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(1800, 1800),
-    new THREE.MeshStandardMaterial({ map: getSurfaceTexture("grass"), color: 0xffffff, roughness: 1 })
+    new THREE.MeshBasicMaterial({ map: getSurfaceTexture("grass"), color: 0xffffff, fog: true, toneMapped: false })
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = -1;
@@ -103,8 +103,8 @@ function makeTerrainMesh(tx, tz, elevations) {
     position.setY(i, Number.isFinite(altitude) ? altitude - baseAltitude : 0);
   }
   geometry.computeVertexNormals();
-  const material = new THREE.MeshStandardMaterial({
-    map: getSurfaceTexture("grass"), color: 0xffffff, roughness: 1, metalness: 0, flatShading: false
+  const material = new THREE.MeshBasicMaterial({
+    map: getSurfaceTexture("grass"), color: 0xffffff, fog: true, toneMapped: false
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(tx * CHUNK_SIZE, 0, tz * CHUNK_SIZE);

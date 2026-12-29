@@ -58,8 +58,8 @@ export function createPlayer(scene, camera, domElement, world) {
       camera.lookAt(target);
     }
     const p = position;
-    const lat = 50.48 + (p.z / 111320);
-    const lon = 2.28 + (p.x / (111320 * Math.cos(50.48 * Math.PI / 180)));
+    const lat = 50.53071 + (p.z / 111320);
+    const lon = 2.63947 + (p.x / (111320 * Math.cos(50.53071 * Math.PI / 180)));
     const coord = document.getElementById("player-coords");
     if (coord) coord.textContent = lat.toFixed(5) + "° N · " + lon.toFixed(5) + "° E";
   }

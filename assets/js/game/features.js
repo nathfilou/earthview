@@ -511,8 +511,12 @@ function disposeGroup(group) {
   group.traverse(object => {
     if (object.geometry) object.geometry.dispose();
     if (object.material) {
-      if (Array.isArray(object.material)) object.material.forEach(m => m.dispose());
-      else object.material.dispose();
+      const disposeMaterial = material => {
+        if (material.bumpMap && material.bumpMap !== material.map) material.bumpMap.dispose();
+        material.dispose();
+      };
+      if (Array.isArray(object.material)) object.material.forEach(disposeMaterial);
+      else disposeMaterial(object.material);
     }
   });
 }

@@ -1,10 +1,11 @@
 {
   "pilot": "FR-62",
   "storageLimitBytes": 15000000000,
+  "policy": "Remote streaming by default. Local imports require a size/licence check and a storage preflight.",
   "sources": [
     {
       "id": "admin-express-62",
-      "name": "Limite administrative Pas-de-Calais",
+      "name": "Contour administratif Pas-de-Calais",
       "provider": "IGN / API Découpage administratif",
       "format": "GeoJSON",
       "integration": "active",
@@ -42,6 +43,56 @@
       "layer": "CADASTRALPARCELS.PARCELLAIRE_EXPRESS"
     },
     {
+      "id": "bdtopo-buildings",
+      "name": "BD TOPO bâtiments",
+      "provider": "IGN Géoplateforme",
+      "format": "WFS 2.0 GeoJSON",
+      "integration": "active",
+      "mode": "requête BBOX à partir du zoom 12, plafond 1800 objets par classe et vue",
+      "localStorageBytes": 0,
+      "layer": "BDTOPO_V3:batiment"
+    },
+    {
+      "id": "bdtopo-roads",
+      "name": "BD TOPO tronçons de route",
+      "provider": "IGN Géoplateforme",
+      "format": "WFS 2.0 GeoJSON",
+      "integration": "active",
+      "mode": "requête BBOX à la demande",
+      "localStorageBytes": 0,
+      "layer": "BDTOPO_V3:troncon_de_route"
+    },
+    {
+      "id": "bdtopo-water",
+      "name": "BD TOPO cours d'eau",
+      "provider": "IGN Géoplateforme",
+      "format": "WFS 2.0 GeoJSON",
+      "integration": "active",
+      "mode": "requête BBOX à la demande",
+      "localStorageBytes": 0,
+      "layer": "BDTOPO_V3:cours_d_eau"
+    },
+    {
+      "id": "bdtopo-vegetation",
+      "name": "BD TOPO zones de végétation",
+      "provider": "IGN Géoplateforme",
+      "format": "WFS 2.0 GeoJSON",
+      "integration": "active",
+      "mode": "requête BBOX à la demande, activable",
+      "localStorageBytes": 0,
+      "layer": "BDTOPO_V3:zone_de_vegetation"
+    },
+    {
+      "id": "rge-alti",
+      "name": "IGN RGE ALTI",
+      "provider": "IGN Géoplateforme",
+      "format": "API altimétrie JSON",
+      "integration": "active-limited",
+      "mode": "altitude ponctuelle au centre de la caméra ; MNT raster haute résolution non encore branché",
+      "localStorageBytes": 0,
+      "resource": "ign_rge_alti_wld"
+    },
+    {
       "id": "osm",
       "name": "OpenStreetMap via OpenFreeMap",
       "provider": "OpenStreetMap / OpenFreeMap",
@@ -60,20 +111,13 @@
       "localStorageBytes": 0
     },
     {
-      "id": "bd-topo",
-      "name": "IGN BD TOPO",
-      "provider": "IGN",
-      "format": "GeoParquet / FlatGeobuf",
-      "integration": "catalogued-not-imported",
-      "mode": "sélection de classes départementales après vérification de taille et licence"
-    },
-    {
-      "id": "rge-alti",
-      "name": "IGN RGE ALTI",
-      "provider": "IGN",
-      "format": "raster altitude",
-      "integration": "catalogued-not-imported",
-      "mode": "dalles sélectionnées uniquement"
+      "id": "photon",
+      "name": "Géocodage Photon",
+      "provider": "Komoot",
+      "format": "JSON API",
+      "integration": "active",
+      "mode": "recherche distante",
+      "localStorageBytes": 0
     },
     {
       "id": "lidar-hd",
@@ -81,7 +125,7 @@
       "provider": "IGN",
       "format": "LAZ / COPC",
       "integration": "catalogued-not-imported",
-      "mode": "dalles ciblées uniquement"
+      "mode": "dalles 1 km² ciblées uniquement ; contrôler couverture et taille avant toute récupération"
     },
     {
       "id": "bd-foret",
@@ -89,39 +133,159 @@
       "provider": "IGN",
       "format": "vecteur",
       "integration": "catalogued-not-imported",
-      "mode": "à évaluer"
+      "mode": "couche nationale à découper après vérification des flux et millésime"
     },
     {
       "id": "cosia",
-      "name": "IGN CoSIA / OCS GE",
+      "name": "IGN CoSIA",
       "provider": "IGN",
-      "format": "vecteur / raster",
+      "format": "raster / vecteur",
       "integration": "catalogued-not-imported",
-      "mode": "à évaluer"
+      "mode": "données prédictives d'occupation du sol ; incertitude à conserver"
+    },
+    {
+      "id": "ocs-ge",
+      "name": "IGN OCS GE",
+      "provider": "IGN / Ministère",
+      "format": "vecteur",
+      "integration": "catalogued-not-imported",
+      "mode": "occupation du sol et usage ; millésimes par territoire"
     },
     {
       "id": "bdnb",
       "name": "Base de données nationale des bâtiments",
       "provider": "CSTB / BDNB",
-      "format": "vecteur",
+      "format": "vecteur / API selon diffusion",
       "integration": "catalogued-not-imported",
-      "mode": "à évaluer après revue licence et couverture"
+      "mode": "enrichissement bâtiment après revue licence et identifiants"
     },
     {
       "id": "ban",
       "name": "Base Adresse Nationale",
       "provider": "data.gouv.fr",
-      "format": "API / CSV",
+      "format": "API / fichiers",
       "integration": "catalogued-not-imported",
-      "mode": "requête ou extraction ciblée"
+      "mode": "géocodage et numéros de voirie, requêtes ciblées"
     },
     {
       "id": "georisques",
       "name": "Géorisques",
-      "provider": "BRGM / data.gouv.fr",
-      "format": "API / vecteur",
+      "provider": "BRGM",
+      "format": "API JSON / couches",
       "integration": "catalogued-not-imported",
-      "mode": "couches thématiques après revue"
+      "mode": "aléas et risques, couches informatives"
+    },
+    {
+      "id": "hubeau",
+      "name": "Hub'Eau / Sandre",
+      "provider": "OFB / Sandre",
+      "format": "API JSON",
+      "integration": "catalogued-not-imported",
+      "mode": "stations, qualité et hydrologie selon endpoints"
+    },
+    {
+      "id": "transport",
+      "name": "Transport.data.gouv.fr",
+      "provider": "Ministère chargé des transports",
+      "format": "GTFS / API / fichiers",
+      "integration": "catalogued-not-imported",
+      "mode": "arrêts, lignes et horaires selon licences"
+    },
+    {
+      "id": "meteofrance",
+      "name": "Météo-France",
+      "provider": "Météo-France",
+      "format": "API / grilles / radar",
+      "integration": "catalogued-not-imported",
+      "mode": "prévisions et radar selon accès et conditions"
+    },
+    {
+      "id": "copernicus-dem",
+      "name": "Copernicus DEM GLO-30 / GLO-90",
+      "provider": "Copernicus / ESA",
+      "format": "GeoTIFF / COG",
+      "integration": "catalogued-not-imported",
+      "mode": "fallback terrain mondial, tuiles/COG selon accès"
+    },
+    {
+      "id": "worldcover",
+      "name": "ESA WorldCover",
+      "provider": "ESA",
+      "format": "GeoTIFF / COG",
+      "integration": "catalogued-not-imported",
+      "mode": "occupation du sol mondiale 10 m, cartes 2020/2021"
+    },
+    {
+      "id": "sentinel-1",
+      "name": "Sentinel-1",
+      "provider": "Copernicus / ESA",
+      "format": "SAFE / Cloud Optimized",
+      "integration": "catalogued-not-imported",
+      "mode": "radar SAR, traitement ciblé"
+    },
+    {
+      "id": "sentinel-2",
+      "name": "Sentinel-2",
+      "provider": "Copernicus / ESA",
+      "format": "COG / SAFE",
+      "integration": "catalogued-not-imported",
+      "mode": "imagerie multispectrale, composites sans nuages"
+    },
+    {
+      "id": "cams",
+      "name": "Copernicus Atmosphere Monitoring Service",
+      "provider": "Copernicus",
+      "format": "grilles / API",
+      "integration": "catalogued-not-imported",
+      "mode": "aérosols et composition atmosphérique"
+    },
+    {
+      "id": "firms",
+      "name": "NASA FIRMS",
+      "provider": "NASA",
+      "format": "API / GeoJSON",
+      "integration": "catalogued-not-imported",
+      "mode": "points chauds et feux actifs horodatés"
+    },
+    {
+      "id": "marine",
+      "name": "Copernicus Marine",
+      "provider": "Copernicus",
+      "format": "NetCDF / API",
+      "integration": "catalogued-not-imported",
+      "mode": "vagues, courants et température marine"
+    },
+    {
+      "id": "gebco",
+      "name": "GEBCO",
+      "provider": "GEBCO",
+      "format": "NetCDF / GeoTIFF",
+      "integration": "catalogued-not-imported",
+      "mode": "bathymétrie mondiale, licence par édition à vérifier"
+    },
+    {
+      "id": "natural-earth",
+      "name": "Natural Earth",
+      "provider": "Natural Earth",
+      "format": "Shapefile / GeoJSON",
+      "integration": "catalogued-not-imported",
+      "mode": "frontières et géographie générale à petite échelle"
+    },
+    {
+      "id": "mapillary",
+      "name": "Mapillary",
+      "provider": "Meta / contributeurs",
+      "format": "API images",
+      "integration": "review-required",
+      "mode": "imagerie de rue ; aucune reconstruction ou redistribution sans droits explicites"
+    },
+    {
+      "id": "kartaview",
+      "name": "KartaView",
+      "provider": "contributeurs",
+      "format": "API images",
+      "integration": "review-required",
+      "mode": "photos de rue ; licence et droits dérivés à confirmer"
     }
   ]
 }

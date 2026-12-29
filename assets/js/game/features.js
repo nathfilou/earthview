@@ -734,7 +734,7 @@ function createBuildingCollisionIndex(features) {
   };
 }
 
-function buildScene(features, roads, vegetation, water, streams, trees, osmElements, world) {
+function buildScene(features, roads, vegetation, water, streams, trees, sports, parks, osmElements, world) {
   const group = new THREE.Group(), byMaterial = new Map();
   for (const feature of features) {
     const result = makeBuildingGeometry(feature, world);
@@ -759,6 +759,8 @@ function buildScene(features, roads, vegetation, water, streams, trees, osmEleme
   addOsmRailways(group, osmElements, world);
 
   const landGroups = new Map();
+  for (const feature of sports) { if (!landGroups.has(0x4e7548)) landGroups.set(0x4e7548, []); landGroups.get(0x4e7548).push(...makeAreaGeometry(feature, world, 0.16)); }
+  for (const feature of parks) { const color = areaColor(feature.properties || {}); if (!landGroups.has(color)) landGroups.set(color, []); landGroups.get(color).push(...makeAreaGeometry(feature, world, 0.16)); }
   for (const feature of vegetation) {
     const color = areaColor(feature.properties || {});
     if (!landGroups.has(color)) landGroups.set(color, []);
@@ -857,17 +859,19 @@ export function createRealFeatures(scene, world) {
     const signal = controller.signal;
     if (statusNode) statusNode.textContent = "Chargement des bâtiments, routes, végétation et eau IGN…";
     try {
-      const [buildings, roads, vegetation, water, streams, trees, osmElements] = await Promise.all([
+      const [buildings, roads, vegetation, water, streams, trees, sports, parks, osmElements] = await Promise.all([
         fetchLayer("BDTOPO_V3:batiment", bbox, MAX_BUILDINGS, signal),
         fetchLayer("BDTOPO_V3:troncon_de_route", bbox, MAX_ROADS, signal),
         fetchLayer("BDTOPO_V3:zone_de_vegetation", bbox, MAX_VEGETATION, signal),
         fetchLayer("BDTOPO_V3:surface_hydrographique", bbox, MAX_WATER, signal),
         fetchLayer("BDTOPO_V3:troncon_hydrographique", bbox, 500, signal),
         fetchLayerOptional("BDTOPO_V3:arbre_isole", bbox, 650, signal),
+        fetchLayerOptional("BDTOPO_V3:terrain_de_sport", bbox, 100, signal),
+        fetchLayerOptional("BDTOPO_V3:parc_ou_reserve", bbox, 120, signal),
         fetchOsm(bbox, signal)
       ]);
       if (signal.aborted || key !== activeKey) return;
-      const next = buildScene(buildings, roads, vegetation, water, streams, trees, osmElements, world);
+      const next = buildScene(buildings, roads, vegetation, water, streams, trees, sports, parks, osmElements, world);
       buildingCollision = createBuildingCollisionIndex(buildings);
       scene.add(next);
       const previous = root;

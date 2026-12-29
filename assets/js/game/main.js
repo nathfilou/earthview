@@ -9,6 +9,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "hi
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -17,8 +18,8 @@ $("game").prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bbbd0);
-scene.fog = new THREE.Fog(0x9bbbd0, 100, 520);
-const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1800);
+scene.fog = new THREE.Fog(0x9bbbd0, 180, 900);
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 1800);
 const world = createWorld(scene);
 const player = createPlayer(scene, camera, renderer.domElement, world);
 const realFeatures = createRealFeatures(scene, world);
@@ -31,9 +32,9 @@ function updateEnvironment() {
   const daylight = Math.max(0, Math.sin((hour - 6) / 12 * Math.PI));
   const elevation = Math.sin((hour - 6) / 12 * Math.PI);
   world.sun.position.set(Math.cos((hour - 12) / 12 * Math.PI) * 180, Math.max(12, elevation * 190), 80);
-  world.sun.intensity = 0.15 + daylight * 2.2;
-  world.ambient.intensity = 0.22 + daylight * 0.62;
-  const sky = new THREE.Color().setHSL(0.57, 0.35, 0.12 + daylight * 0.42);
+  world.sun.intensity = 0.35 + daylight * 2.0;
+  world.ambient.intensity = 0.72 + daylight * 0.55;
+  const sky = new THREE.Color().setHSL(0.57, 0.35, 0.18 + daylight * 0.38);
   scene.background.copy(sky);
   scene.fog.color.copy(sky);
   $("world-clock").textContent = now.toLocaleTimeString("fr-FR");

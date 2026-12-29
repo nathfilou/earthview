@@ -1,0 +1,127 @@
+{
+  "pilot": "FR-62",
+  "storageLimitBytes": 15000000000,
+  "sources": [
+    {
+      "id": "admin-express-62",
+      "name": "Limite administrative Pas-de-Calais",
+      "provider": "IGN / API Découpage administratif",
+      "format": "GeoJSON",
+      "integration": "active",
+      "mode": "requête distante",
+      "localStorageBytes": 0
+    },
+    {
+      "id": "ign-plan",
+      "name": "Plan IGN v2",
+      "provider": "IGN Géoplateforme",
+      "format": "WMTS raster",
+      "integration": "active",
+      "mode": "tuiles distantes",
+      "localStorageBytes": 0,
+      "layer": "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2"
+    },
+    {
+      "id": "ign-ortho",
+      "name": "BD ORTHO",
+      "provider": "IGN Géoplateforme",
+      "format": "WMTS raster",
+      "integration": "active",
+      "mode": "tuiles distantes",
+      "localStorageBytes": 0,
+      "layer": "ORTHOIMAGERY.ORTHOPHOTOS"
+    },
+    {
+      "id": "ign-cadastre",
+      "name": "Parcellaire cadastral",
+      "provider": "IGN Géoplateforme",
+      "format": "WMTS raster",
+      "integration": "active",
+      "mode": "tuiles distantes à la demande",
+      "localStorageBytes": 0,
+      "layer": "CADASTRALPARCELS.PARCELLAIRE_EXPRESS"
+    },
+    {
+      "id": "osm",
+      "name": "OpenStreetMap via OpenFreeMap",
+      "provider": "OpenStreetMap / OpenFreeMap",
+      "format": "tuiles vectorielles",
+      "integration": "active",
+      "mode": "tuiles distantes",
+      "localStorageBytes": 0
+    },
+    {
+      "id": "weather",
+      "name": "Météo actuelle ponctuelle",
+      "provider": "Open-Meteo",
+      "format": "JSON API",
+      "integration": "active",
+      "mode": "API distante avec cache mémoire court",
+      "localStorageBytes": 0
+    },
+    {
+      "id": "bd-topo",
+      "name": "IGN BD TOPO",
+      "provider": "IGN",
+      "format": "GeoParquet / FlatGeobuf",
+      "integration": "catalogued-not-imported",
+      "mode": "sélection de classes départementales après vérification de taille et licence"
+    },
+    {
+      "id": "rge-alti",
+      "name": "IGN RGE ALTI",
+      "provider": "IGN",
+      "format": "raster altitude",
+      "integration": "catalogued-not-imported",
+      "mode": "dalles sélectionnées uniquement"
+    },
+    {
+      "id": "lidar-hd",
+      "name": "IGN LiDAR HD",
+      "provider": "IGN",
+      "format": "LAZ / COPC",
+      "integration": "catalogued-not-imported",
+      "mode": "dalles ciblées uniquement"
+    },
+    {
+      "id": "bd-foret",
+      "name": "IGN BD FORÊT",
+      "provider": "IGN",
+      "format": "vecteur",
+      "integration": "catalogued-not-imported",
+      "mode": "à évaluer"
+    },
+    {
+      "id": "cosia",
+      "name": "IGN CoSIA / OCS GE",
+      "provider": "IGN",
+      "format": "vecteur / raster",
+      "integration": "catalogued-not-imported",
+      "mode": "à évaluer"
+    },
+    {
+      "id": "bdnb",
+      "name": "Base de données nationale des bâtiments",
+      "provider": "CSTB / BDNB",
+      "format": "vecteur",
+      "integration": "catalogued-not-imported",
+      "mode": "à évaluer après revue licence et couverture"
+    },
+    {
+      "id": "ban",
+      "name": "Base Adresse Nationale",
+      "provider": "data.gouv.fr",
+      "format": "API / CSV",
+      "integration": "catalogued-not-imported",
+      "mode": "requête ou extraction ciblée"
+    },
+    {
+      "id": "georisques",
+      "name": "Géorisques",
+      "provider": "BRGM / data.gouv.fr",
+      "format": "API / vecteur",
+      "integration": "catalogued-not-imported",
+      "mode": "couches thématiques après revue"
+    }
+  ]
+}

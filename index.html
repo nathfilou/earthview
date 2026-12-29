@@ -4,16 +4,42 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101820" />
-    <meta name="description" content="EarthView — exploration 3D du monde réel." />
-    <title>EarthView</title>
+    <meta name="description" content="EarthView — explorez la Terre en 3D à partir de données géographiques réelles." />
+    <title>EarthView — Explorer la Terre</title>
   </head>
   <body>
     <div id="app">
-      <main id="world" aria-label="Vue 3D du monde"></main>
-      <section class="hud" aria-label="Informations">
-        <div class="brand">EARTHVIEW <span>PROTOTYPE</span></div>
-        <div class="status" id="status">Initialisation du moteur…</div>
-      </section>
+      <div id="map" aria-label="Carte 3D interactive du monde"></div>
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="EarthView, accueil"><span class="brand-mark">E</span><span>EARTHVIEW<small>WORLD EXPLORER</small></span></a>
+        <form id="search-form" class="search" role="search">
+          <span aria-hidden="true">⌕</span>
+          <input id="search-input" type="search" placeholder="Rechercher une ville, une adresse…" autocomplete="off" />
+          <button type="submit">Explorer</button>
+        </form>
+        <div class="top-actions">
+          <button id="locate" class="icon-button" title="Me localiser" aria-label="Me localiser">◎</button>
+          <button id="reset" class="icon-button" title="Revenir en France" aria-label="Revenir en France">⌂</button>
+        </div>
+      </header>
+      <aside class="left-panel">
+        <div class="panel-heading"><span>EXPLORATION</span><span class="live-dot"></span></div>
+        <div class="place-card"><div class="eyebrow">POSITION ACTUELLE</div><strong id="place-name">France</strong><span id="place-coords">46.60° N · 1.89° E</span></div>
+        <div class="panel-section">
+          <div class="section-title">AFFICHAGE</div>
+          <label class="toggle-row"><span><i class="layer-icon terrain-icon"></i> Relief 3D</span><input id="terrain-toggle" type="checkbox" checked /><b></b></label>
+          <label class="toggle-row"><span><i class="layer-icon building-icon"></i> Bâtiments 3D</span><input id="buildings-toggle" type="checkbox" checked /><b></b></label>
+          <label class="toggle-row"><span><i class="layer-icon road-icon"></i> Routes</span><input id="roads-toggle" type="checkbox" checked /><b></b></label>
+        </div>
+        <div class="panel-section"><div class="section-title">DONNÉES CARTOGRAPHIQUES</div>
+          <div class="data-row"><span>Fond de carte</span><strong>OpenStreetMap</strong></div>
+          <div class="data-row"><span>Relief</span><strong>MapLibre Demo</strong></div>
+          <div class="data-row"><span>Mode</span><strong>Globe + 3D</strong></div>
+        </div>
+        <div class="panel-foot"><span class="live-dot"></span><span id="status">Connexion aux données…</span></div>
+      </aside>
+      <div class="map-hint">FAITES GLISSER POUR TOURNER <span>·</span> MOLETTE POUR ZOOMER <span>·</span> CLIC DROIT POUR INCLINER</div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

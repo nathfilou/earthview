@@ -6,7 +6,7 @@ const datasets = [
   { id: "ev-bdtopo-water", type: "BDTOPO_V3:cours_d_eau", layer: "line", color: "#5aa8cf" },
   { id: "ev-bdtopo-vegetation", type: "BDTOPO_V3:zone_de_vegetation", layer: "fill", color: "#668d64" }
 ];
-const enabled = new Set(["ev-bdtopo-buildings", "ev-bdtopo-roads", "ev-bdtopo-water", "ev-bdtopo-vegetation"]);
+const enabled = new Set(["ev-bdtopo-buildings", "ev-bdtopo-roads", "ev-bdtopo-water"]);
 let timer = 0;
 let controller;
 let lastKey = "";

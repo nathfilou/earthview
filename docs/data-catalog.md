@@ -24,7 +24,7 @@ La France est la première zone de qualité maximale, mais le système doit êtr
 | Géoplateforme WMS-Raster | Couches raster à la demande | Service identifié | [GetCapabilities](https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities) |
 | Géoplateforme WFS / vecteur / TMS | Objets et tuiles selon les produits diffusés | WFS BD TOPO actif pour 4 classes ; TMS à étudier | [Documentation](https://geoservices.ign.fr/documentation) |
 | BDNB | Attributs du parc immobilier, typologies et caractéristiques disponibles | À étudier | [BDNB](https://bdnb.io/) |
-| Base Adresse Nationale | Adresses, numéros, voies et points d'adresse | À acquérir | [API Adresse](https://adresse.data.gouv.fr/api-doc/adresse) |
+| Base Adresse Nationale | Adresses, numéros, voies et points d'adresse | API de recherche active en France ; Photon en secours mondial | [API Adresse](https://adresse.data.gouv.fr/api-doc/adresse) |
 | Cadastre / PCI | Parcelles, sections et bâtiments cadastraux ; référence foncière, pas une vérité architecturale | À étudier | [Cadastre Etalab](https://cadastre.data.gouv.fr/) |
 | Transport.data.gouv.fr | Données de mobilité et transports publics | À compléter | [Portail transport](https://transport.data.gouv.fr/) |
 | Sandre / Hub'Eau | Cours d'eau, plans d'eau, bassins, stations et ouvrages selon jeux | À compléter | [Sandre](https://www.sandre.eaufrance.fr/) · [Hub'Eau](https://hubeau.eaufrance.fr/) |
@@ -160,3 +160,6 @@ Les requêtes BD TOPO sont retardées après le déplacement de la carte, annul�
 - **Mapillary et KartaView** : images de rue soumises à des conditions spécifiques ; aucune image ni géométrie de façade n'est aspirée automatiquement.
 
 Le catalogue n'affirme donc pas que chaque source est déjà disponible dans le jeu. Les états sont distingués dans `config/data-sources.json`. Les sources distantes actives n'occupent pas le quota local de 15 Go hors cache temporaire du navigateur ou des fournisseurs.
+
+
+La recherche d'adresses utilise désormais la **Base Adresse Nationale (BAN)** en priorité pour la France, avec Photon comme repli lorsque la BAN ne renvoie aucun résultat. La BAN ne remplace pas le géocodeur mondial.

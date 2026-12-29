@@ -1,0 +1,245 @@
+import * as THREE from "three";
+
+const WFS = "https://data.geopf.fr/wfs/ows";
+const ANCHOR = { lat: 50.48, lon: 2.28 };
+const RADIUS = 430;
+const MAX_BUILDINGS = 1400;
+const MAX_ROADS = 900;
+const REFRESH_DISTANCE = 300;
+
+let activeKey = "";
+let controller = null;
+let root = null;
+let statusNode = null;
+
+const toLocal = ([lon, lat]) => ({
+  x: (lon - ANCHOR.lon) * 111320 * Math.cos(ANCHOR.lat * Math.PI / 180),
+  z: (lat - ANCHOR.lat) * 111320
+});
+
+function wfsUrl(typeName, bbox, count) {
+  const params = new URLSearchParams({
+    SERVICE: "WFS", VERSION: "2.0.0", REQUEST: "GetFeature",
+    TYPENAMES: typeName, SRSNAME: "CRS:84",
+    BBOX: bbox.join(",") + ",CRS:84", COUNT: String(count),
+    OUTPUTFORMAT: "application/json"
+  });
+  return WFS + "?" + params.toString();
+}
+
+async function fetchLayer(typeName, bbox, count, signal) {
+  const response = await fetch(wfsUrl(typeName, bbox, count), {
+    signal, headers: { Accept: "application/geo+json, application/json" }
+  });
+  if (!response.ok) throw new Error("IGN WFS " + response.status + " (" + typeName + ")");
+  const data = await response.json();
+  if (!Array.isArray(data.features)) throw new Error("Réponse GeoJSON invalide (" + typeName + ")");
+  return data.features;
+}
+
+function polygonsOf(geometry) {
+  if (!geometry) return [];
+  if (geometry.type === "Polygon") return [geometry.coordinates];
+  if (geometry.type === "MultiPolygon") return geometry.coordinates;
+  return [];
+}
+
+function linesOf(geometry) {
+  if (!geometry) return [];
+  if (geometry.type === "LineString") return [geometry.coordinates];
+  if (geometry.type === "MultiLineString") return geometry.coordinates;
+  return [];
+}
+
+function buildingHeight(properties) {
+  const direct = Number(properties.hauteur ?? properties.hauteur_maximale ?? properties.height);
+  if (Number.isFinite(direct) && direct >= 2 && direct <= 100) return direct;
+  const levels = Number(properties.nombre_d_etages ?? properties.nb_etages);
+  if (Number.isFinite(levels) && levels > 0 && levels <= 30) return Math.max(3, levels * 3);
+  return 6;
+}
+
+function buildingColor(properties) {
+  const usage = String(properties.usage_1 ?? properties.nature ?? "").toLowerCase();
+  if (usage.includes("industri") || usage.includes("activité")) return 0x777b79;
+  if (usage.includes("commercial") || usage.includes("service")) return 0x9b8c79;
+  if (usage.includes("agricol")) return 0x9b916f;
+  return 0xb5a58e;
+}
+
+function makeBuildingGeometry(feature, world) {
+  const properties = feature.properties || {};
+  const height = buildingHeight(properties);
+  const geometries = [];
+  for (const polygon of polygonsOf(feature.geometry)) {
+    const outer = polygon[0];
+    if (!outer || outer.length < 4) continue;
+    const points = outer.map(toLocal);
+    const center = points.reduce((a, p) => ({ x: a.x + p.x / points.length, z: a.z + p.z / points.length }), { x: 0, z: 0 });
+    const shape = new THREE.Shape();
+    shape.moveTo(points[0].x, -points[0].z);
+    for (let i = 1; i < points.length; i++) shape.lineTo(points[i].x, -points[i].z);
+    shape.closePath();
+    for (const hole of polygon.slice(1)) {
+      if (!hole || hole.length < 4) continue;
+      const ring = hole.map(toLocal);
+      const path = new THREE.Path();
+      path.moveTo(ring[0].x, -ring[0].z);
+      for (let i = 1; i < ring.length; i++) path.lineTo(ring[i].x, -ring[i].z);
+      path.closePath();
+      shape.holes.push(path);
+    }
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 1 });
+    geometry.rotateX(-Math.PI / 2);
+    geometry.translate(0, world.heightAt(center.x, center.z), 0);
+    geometry.computeVertexNormals();
+    geometries.push(geometry);
+  }
+  return { geometries, color: buildingColor(properties) };
+}
+
+function roadWidth(properties) {
+  const nature = String(properties.nature ?? properties.type_de_route ?? "").toLowerCase();
+  if (nature.includes("autoroute") || nature.includes("quasi")) return 9;
+  if (nature.includes("nationale") || nature.includes("départementale")) return 7;
+  if (nature.includes("chemin") || nature.includes("piste")) return 2.2;
+  if (nature.includes("sentier")) return 1.1;
+  return 4.8;
+}
+
+function makeRoadGeometry(feature, world) {
+  const width = roadWidth(feature.properties || {});
+  const positions = [], indices = [];
+  for (const line of linesOf(feature.geometry)) {
+    for (let i = 1; i < line.length; i++) {
+      const a = toLocal(line[i - 1]), b = toLocal(line[i]);
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const length = Math.hypot(dx, dz);
+      if (length < 0.5 || length > 500) continue;
+      const nx = -dz / length * width / 2, nz = dx / length * width / 2;
+      const start = positions.length / 3;
+      positions.push(
+        a.x + nx, world.heightAt(a.x, a.z) + 0.12, a.z + nz,
+        a.x - nx, world.heightAt(a.x, a.z) + 0.12, a.z - nz,
+        b.x + nx, world.heightAt(b.x, b.z) + 0.12, b.z + nz,
+        b.x - nx, world.heightAt(b.x, b.z) + 0.12, b.z - nz
+      );
+      indices.push(start, start + 1, start + 2, start + 2, start + 1, start + 3);
+    }
+  }
+  if (!positions.length) return null;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function mergeGeometries(geometries) {
+  const positions = [], normals = [], indices = [];
+  let offset = 0;
+  for (const source of geometries) {
+    const geometry = source.index ? source.toNonIndexed() : source;
+    const p = geometry.attributes.position, n = geometry.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+      positions.push(p.getX(i), p.getY(i), p.getZ(i));
+      normals.push(n.getX(i), n.getY(i), n.getZ(i));
+      indices.push(offset + i);
+    }
+    offset += p.count;
+    if (geometry !== source) geometry.dispose();
+    source.dispose();
+  }
+  if (!positions.length) return null;
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  merged.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  merged.setIndex(indices);
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+function buildScene(features, roads, world) {
+  const group = new THREE.Group(), byColor = new Map();
+  for (const feature of features) {
+    const result = makeBuildingGeometry(feature, world);
+    if (!byColor.has(result.color)) byColor.set(result.color, []);
+    byColor.get(result.color).push(...result.geometries);
+  }
+  for (const [color, geometries] of byColor) {
+    const geometry = mergeGeometries(geometries);
+    if (!geometry) continue;
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.92 }));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  const roadGeometry = mergeGeometries(roads.map(f => makeRoadGeometry(f, world)).filter(Boolean));
+  if (roadGeometry) {
+    const road = new THREE.Mesh(roadGeometry, new THREE.MeshStandardMaterial({
+      color: 0x343a3b, roughness: 1, side: THREE.DoubleSide
+    }));
+    road.receiveShadow = true;
+    group.add(road);
+  }
+  return group;
+}
+
+function disposeGroup(group) {
+  if (!group) return;
+  group.traverse(object => {
+    if (object.geometry) object.geometry.dispose();
+    if (object.material) {
+      if (Array.isArray(object.material)) object.material.forEach(m => m.dispose());
+      else object.material.dispose();
+    }
+  });
+}
+
+export function createRealFeatures(scene, world) {
+  statusNode = document.getElementById("terrain-status");
+  let lastX = Infinity, lastZ = Infinity;
+
+  async function update(position, force = false) {
+    if (!force && Math.hypot(position.x - lastX, position.z - lastZ) < REFRESH_DISTANCE) return;
+    lastX = position.x; lastZ = position.z;
+    const centerLat = ANCHOR.lat + position.z / 111320;
+    const centerLon = ANCHOR.lon + position.x / (111320 * Math.cos(ANCHOR.lat * Math.PI / 180));
+    const dLat = RADIUS / 111320;
+    const dLon = RADIUS / (111320 * Math.cos(ANCHOR.lat * Math.PI / 180));
+    const bbox = [centerLon - dLon, centerLat - dLat, centerLon + dLon, centerLat + dLat];
+    const key = bbox.map(v => v.toFixed(4)).join(":");
+    if (key === activeKey && !force) return;
+    activeKey = key;
+    if (controller) controller.abort();
+    controller = new AbortController();
+    const signal = controller.signal;
+    if (statusNode) statusNode.textContent = "Chargement des bâtiments et routes IGN…";
+    try {
+      const [buildings, roads] = await Promise.all([
+        fetchLayer("BDTOPO_V3:batiment", bbox, MAX_BUILDINGS, signal),
+        fetchLayer("BDTOPO_V3:troncon_de_route", bbox, MAX_ROADS, signal)
+      ]);
+      if (signal.aborted || key !== activeKey) return;
+      const next = buildScene(buildings, roads, world);
+      scene.add(next);
+      const previous = root;
+      root = next;
+      if (previous) { scene.remove(previous); disposeGroup(previous); }
+      if (statusNode) statusNode.textContent =
+        "IGN RGE ALTI · " + buildings.length + " bâtiments · " + roads.length + " tronçons routiers";
+    } catch (error) {
+      if (error.name === "AbortError") return;
+      console.warn("EarthView BD TOPO", error);
+      if (statusNode) statusNode.textContent = "Données urbaines IGN indisponibles · " + error.message;
+    }
+  }
+
+  return {
+    update,
+    dispose() {
+      if (controller) controller.abort();
+      if (root) { scene.remove(root); disposeGroup(root); root = null; }
+    }
+  };
+}

@@ -1,8 +1,8 @@
 import * as THREE from "three";
-const BUILD_NUMBER = "0005";
-import { createWorld } from "./world.js?build=0005";
-import { createPlayer } from "./player.js?build=0005";
-import { createRealFeatures } from "./features.js?build=0005";
+const BUILD_NUMBER = "0006";
+import { createWorld } from "./world.js?build=0006";
+import { createPlayer } from "./player.js?build=0006";
+import { createRealFeatures } from "./features.js?build=0006";
 
 const $ = id => document.getElementById(id);
 const status = $("game-status");

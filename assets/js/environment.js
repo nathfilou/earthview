@@ -135,11 +135,12 @@ export function setupEnvironment(map) {
       : sun.elevation > -6 ? "Crépuscule · " + Math.round(sun.elevation) + "°"
       : "Nuit · soleil sous l’horizon";
   }
-  map.on("style.load", () => {
+  function applyGlobe() {
     try { map.setProjection({ type: "globe" }); } catch (error) { console.debug("Globe projection", error); }
-    updateSun();
-  });
+  }
+  map.on("style.load", () => { applyGlobe(); updateSun(); });
   map.on("moveend", updateSun);
+  applyGlobe();
   updateSun();
   const interval = window.setInterval(updateSun, 30000);
   window.addEventListener("pagehide", () => {

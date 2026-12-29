@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0015";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0016";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -66,7 +66,8 @@ async function fetchOsm(bbox, signal) {
     'way["railway"~"^(rail|tram|subway|light_rail)$"](' + box + ');' +
     'node["natural"="tree"](' + box + ');' +
     'node["entrance"](' + box + ');' +
-    'node["highway"~"^(bus_stop|street_lamp|crossing|traffic_signals)$"](' + box + ');' +
+    'node["highway"~"^(bus_stop|street_lamp|crossing|traffic_signals|stop)$"](' + box + ');' +
+    'way["highway"~"^(primary|secondary|tertiary|residential|unclassified|living_street)$"](' + box + ');' +
     'node["railway"~"^(station|halt|tram_stop)$"](' + box + ');' +
     'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking|drinking_water|shelter)$"](' + box + ');' +
     'node["barrier"~"^(bollard|gate|lift_gate)$"](' + box + ');' +
@@ -362,8 +363,8 @@ function makeAreaGeometry(feature, world, offset = 0.16) {
   return geometries;
 }
 
-function addOsmGeoObjects(group,elements,world) {
-  const paths={p:[],i:[]},water={p:[],i:[]},hedges=[],fences=[],lamps=[],lampHeads=[],benches=[],benchBacks=[],benchLegs=[],busPoles=[],busSigns=[],trees=[],hydrants=[],bins=[],postBoxes=[],fountains=[],bikeRacks=[],signals=[];
+function addOsmGeoObjects(group,elements,world,roads=[]) {
+  const paths={p:[],i:[]},water={p:[],i:[]},crossings={p:[],i:[]},hedges=[],fences=[],lamps=[],lampHeads=[],lampArms=[],lampLights=[],benches=[],benchBacks=[],benchLegs=[],busPoles=[],busSigns=[],trees=[],hydrants=[],bins=[],postBoxes=[],fountains=[],bikeRacks=[],signals=[];
   const strip=(target,a,b,width)=>{
     const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<0.5||len>250)return;
     const nx=-dz/len*width/2,nz=dx/len*width/2,ya=world.heightAt(a.x,a.z)+0.2,yb=world.heightAt(b.x,b.z)+0.2,s=target.p.length/3;
@@ -372,6 +373,16 @@ function addOsmGeoObjects(group,elements,world) {
   };
   for(const e of elements){
     const t=e.tags||{};
+    if(e.type==="node"&&t.highway==="crossing"){
+      const p=toLocal([e.lon,e.lat]);let nearest=null,nearestD=Infinity;
+      for(const road of roads){for(const line of linesOf(road.geometry)){for(let i=1;i<line.length;i++){const a=toLocal(line[i-1]),b=toLocal(line[i]),d=segmentDistanceSquared(p.x,p.z,a,b);if(d<nearestD){nearestD=d;nearest={a,b,width:roadWidth(road.properties||{})};}}}}
+      if(nearest&&nearestD<64){const dx=nearest.b.x-nearest.a.x,dz=nearest.b.z-nearest.a.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len,half=Math.min(3.2,nearest.width*.48),tx=dx/len,tz=dz/len,baseY=world.heightAt(p.x,p.z)+.24;
+        for(let stripe=-2;stripe<=2;stripe++){const along=stripe*.72,cx=p.x+tx*along,cz=p.z+tz*along,start=crossings.p.length/3;
+          crossings.p.push(cx+nx*half,baseY,cz+nz*half,cx-nx*half,baseY,cz-nz*half,cx+nx*half,baseY+.015,cz+nz*half,cx-nx*half,baseY+.015,cz-nz*half);
+          crossings.i.push(start,start+2,start+1,start+2,start+3,start+1);
+        }
+      }
+    }
     if(e.type==="way"&&Array.isArray(e.geometry)&&e.geometry.length>1){
       const pts=e.geometry.map(p=>toLocal([p.lon,p.lat]));
       if(t.waterway){const w=parseFloat(t.width)||(["river","canal"].includes(t.waterway)?5:t.waterway==="stream"?1.5:0.8);for(let i=1;i<pts.length;i++)strip(water,pts[i-1],pts[i],Math.min(18,w));}
@@ -388,7 +399,7 @@ function addOsmGeoObjects(group,elements,world) {
     if(e.type==="node"){
       const p=toLocal([e.lon,e.lat]),y=world.heightAt(p.x,p.z);
       const box=(h,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+h,p.z),new THREE.Quaternion(),new THREE.Vector3(sx,sy,sz));
-      if(t.highway==="street_lamp"){lamps.push(box(2.4,.055,4.8,.055));lampHeads.push(box(4.78,.42,.12,.18));}
+      if(t.highway==="street_lamp"){lamps.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+2.35,p.z),new THREE.Quaternion(),new THREE.Vector3(.085,4.7,.085)));lampArms.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+.42,y+4.62,p.z),new THREE.Quaternion(),new THREE.Vector3(.9,.065,.065)));lampHeads.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+.84,y+4.55,p.z),new THREE.Quaternion(),new THREE.Vector3(.38,.09,.19)));lampLights.push({x:p.x+.84,y:y+4.48,z:p.z});}
       if(t.highway==="bus_stop"||t.public_transport==="platform"||t.railway==="station"||t.railway==="halt"){busPoles.push(box(.95,.045,1.9,.045));busSigns.push(box(1.92,.34,.52,.09));}
       if(t.amenity==="bench"){benches.push(box(.48,1.55,.12,.48));benchBacks.push(box(.91,1.55,.54,.07));for(const ox of [-.58,.58])for(const oz of [-.15,.15])benchLegs.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+ox,y+.22,p.z+oz),new THREE.Quaternion(),new THREE.Vector3(.07,.44,.07)));}
       if(t.amenity==="fire_hydrant")hydrants.push(box(.32,.24,.64,.24));
@@ -402,8 +413,9 @@ function addOsmGeoObjects(group,elements,world) {
   }
   const surface=(data,color,roughness=1)=>{if(!data.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(data.p,3));g.setIndex(data.i);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness,side:THREE.DoubleSide}));m.frustumCulled=false;m.receiveShadow=true;group.add(m);};
   const instances=(matrices,color)=>{if(!matrices.length)return;const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color,roughness:.88}),matrices.length);matrices.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;m.castShadow=true;group.add(m);};
-  surface(paths,0xaaa79c);surface(water,0x427f98,.22);
-  instances(hedges,0x365a34);instances(fences,0x77766c);instances(lamps,0x4c5556);instances(lampHeads,0xd1cdb8);instances(busPoles,0x777d80);instances(busSigns,0x477b9a);instances(benches,0x72583d);instances(benchBacks,0x72583d);instances(benchLegs,0x59432e);instances(hydrants,0xb64c3c);instances(bins,0x626765);instances(postBoxes,0xb34b3f);instances(fountains,0x5e8791);instances(bikeRacks,0x555d5e);instances(signals,0x444b4c);
+  surface(paths,0xaaa79c);surface(water,0x427f98,.22);surface(crossings,0xf4f1e7);
+  instances(hedges,0x365a34);instances(fences,0x77766c);instances(lamps,0x4c5556);instances(lampArms,0x4c5556);instances(lampHeads,0xffe6a8);instances(busPoles,0x777d80);instances(busSigns,0x477b9a);instances(benches,0x72583d);instances(benchBacks,0x72583d);instances(benchLegs,0x59432e);instances(hydrants,0xb64c3c);instances(bins,0x626765);instances(postBoxes,0xb34b3f);instances(fountains,0x5e8791);instances(bikeRacks,0x555d5e);instances(signals,0x444b4c);
+  for(const lamp of lampLights.slice(0,24)){const light=new THREE.PointLight(0xffdca0,0,15,2);light.position.set(lamp.x,lamp.y,lamp.z);light.userData.streetLamp=true;group.add(light);}
   if(trees.length){const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.2,1,6),new THREE.MeshStandardMaterial({color:0x59432e}),trees.length),crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x42633d,roughness:1}),trees.length);
     trees.forEach((v,i)=>{const base=world.heightAt(v.x,v.z);trunk.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.42,v.z),new THREE.Quaternion(),new THREE.Vector3(1,v.h*.84,1)));crown.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.78,v.z),new THREE.Quaternion(),new THREE.Vector3(v.r,v.h*.42,v.r)));});
     trunk.instanceMatrix.needsUpdate=true;crown.instanceMatrix.needsUpdate=true;trunk.castShadow=true;crown.castShadow=true;group.add(trunk,crown);
@@ -781,7 +793,7 @@ function buildScene(features, roads, vegetation, water, streams, trees, sports, 
   }
   addWindowInstances(group, features, world);
   addTreeInstances(group, trees, world);
-  addOsmGeoObjects(group, osmElements, world);
+  addOsmGeoObjects(group, osmElements, world, roads);
   addOsmEntranceDoors(group, osmElements, features, world);
   makeOsmLandcover(group, osmElements, world);
   addOsmRailways(group, osmElements, world);

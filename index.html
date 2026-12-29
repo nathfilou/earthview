@@ -1,46 +1,30 @@
 <!doctype html>
-<html lang="fr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101820" />
-    <meta name="description" content="EarthView — explorez la Terre en 3D à partir de données géographiques réelles." />
-    <title>EarthView — Explorer la Terre</title>
-  </head>
-  <body>
-    <div id="app">
-      <div id="map" aria-label="Carte 3D interactive du monde"></div>
-      <header class="topbar">
-        <a class="brand" href="#" aria-label="EarthView, accueil"><span class="brand-mark">E</span><span>EARTHVIEW<small>WORLD EXPLORER</small></span></a>
-        <form id="search-form" class="search" role="search">
-          <span aria-hidden="true">⌕</span>
-          <input id="search-input" type="search" placeholder="Rechercher une ville, une adresse…" autocomplete="off" />
-          <button type="submit">Explorer</button>
-        </form>
-        <div class="top-actions">
-          <button id="locate" class="icon-button" title="Me localiser" aria-label="Me localiser">◎</button>
-          <button id="reset" class="icon-button" title="Revenir en France" aria-label="Revenir en France">⌂</button>
-        </div>
-      </header>
-      <aside class="left-panel">
-        <div class="panel-heading"><span>EXPLORATION</span><span class="live-dot"></span></div>
-        <div class="place-card"><div class="eyebrow">POSITION ACTUELLE</div><strong id="place-name">France</strong><span id="place-coords">46.60° N · 1.89° E</span></div>
-        <div class="panel-section">
-          <div class="section-title">AFFICHAGE</div>
-          <label class="toggle-row"><span><i class="layer-icon terrain-icon"></i> Relief 3D</span><input id="terrain-toggle" type="checkbox" checked /><b></b></label>
-          <label class="toggle-row"><span><i class="layer-icon building-icon"></i> Bâtiments 3D</span><input id="buildings-toggle" type="checkbox" checked /><b></b></label>
-          <label class="toggle-row"><span><i class="layer-icon road-icon"></i> Routes</span><input id="roads-toggle" type="checkbox" checked /><b></b></label>
-        </div>
-        <div class="panel-section"><div class="section-title">DONNÉES CARTOGRAPHIQUES</div>
-          <div class="data-row"><span>Fond de carte</span><strong>OpenStreetMap</strong></div>
-          <div class="data-row"><span>Relief</span><strong>MapLibre Demo</strong></div>
-          <div class="data-row"><span>Mode</span><strong>Globe + 3D</strong></div>
-        </div>
-        <div class="panel-foot"><span class="live-dot"></span><span id="status">Connexion aux données…</span></div>
-      </aside>
-      <div class="map-hint">FAITES GLISSER POUR TOURNER <span>·</span> MOLETTE POUR ZOOMER <span>·</span> CLIC DROIT POUR INCLINER</div>
-      <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    </div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
-</html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101820"><meta name="description" content="EarthView — exploration 3D de la Terre."><title>EarthView — Explorer la Terre</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+<style>
+*{box-sizing:border-box}html,body,#app{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:Inter,system-ui,sans-serif;background:#101820;color:#eef4f7;color-scheme:dark}#map{position:absolute;inset:0}.topbar{position:fixed;z-index:5;top:18px;left:20px;right:20px;display:flex;align-items:center;gap:22px;pointer-events:none}.topbar>*{pointer-events:auto}.brand{display:flex;align-items:center;gap:10px;color:#f2f7f8;text-decoration:none;font-size:13px;font-weight:850;letter-spacing:.18em;text-shadow:0 2px 12px #000b}.brand-mark{display:grid;place-items:center;width:39px;height:39px;border:1px solid #9ed1d0;border-radius:12px;background:#153b40e8;color:#a8e3dc;font-size:20px}.brand small{display:block;margin-top:3px;color:#a8bbc2;font-size:8px;letter-spacing:.24em}.search{display:flex;align-items:center;gap:10px;width:min(520px,52vw);height:46px;padding:0 7px 0 15px;border:1px solid #ffffff25;border-radius:13px;background:#101b22ef;box-shadow:0 12px 40px #0005;backdrop-filter:blur(16px)}.search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#f1f7f8;font:inherit;font-size:12px}.search input::placeholder{color:#8da2aa}.search button{height:33px;padding:0 14px;border:0;border-radius:8px;background:#b8e3d8;color:#10252a;font-size:11px;font-weight:800;cursor:pointer}.top-actions{display:flex;gap:8px;margin-left:auto}.icon-button{width:42px;height:42px;border:1px solid #ffffff25;border-radius:12px;background:#101b22ef;color:#d9eeee;font-size:20px;cursor:pointer}.left-panel{position:fixed;z-index:4;top:83px;left:20px;width:272px;padding:17px;border:1px solid #ffffff20;border-radius:15px;background:#101b22ef;box-shadow:0 18px 55px #0006;backdrop-filter:blur(18px)}.panel-heading,.section-title,.eyebrow{font-size:9px;font-weight:800;letter-spacing:.17em;color:#93aab2}.panel-heading{display:flex;justify-content:space-between}.live-dot{width:7px;height:7px;display:inline-block;border-radius:50%;background:#79d8ae;box-shadow:0 0 12px #79d8ae88}.place-card{display:flex;flex-direction:column;gap:6px;margin:17px 0 16px;padding:14px;border:1px solid #ffffff12;border-radius:10px;background:linear-gradient(130deg,#25444a99,#1a2931aa)}.place-card strong{font-size:20px}.place-card>span{font-size:10px;color:#a8bbc2;font-variant-numeric:tabular-nums}.panel-section{padding:14px 0;border-top:1px solid #ffffff14}.section-title{margin-bottom:13px}.toggle-row{display:flex;align-items:center;justify-content:space-between;position:relative;margin:11px 0;color:#d9e5e8;font-size:11px;cursor:pointer}.toggle-row input{position:absolute;right:0;width:32px;height:18px;opacity:0;cursor:pointer}.toggle-row b{width:30px;height:17px;border-radius:20px;background:#43535a}.toggle-row b:after{content:"";display:block;width:11px;height:11px;margin:3px;border-radius:50%;background:#d7e1e3;transition:.2s}.toggle-row input:checked+b{background:#468c7d}.toggle-row input:checked+b:after{transform:translateX(13px)}.toggle-row input:focus-visible+b{outline:2px solid #b8e3d8;outline-offset:3px}.data-row{display:flex;justify-content:space-between;gap:10px;margin:9px 0;font-size:10px;color:#9eb0b6}.data-row strong{color:#dce8e9;font-weight:650}.panel-foot{display:flex;align-items:center;gap:8px;padding-top:13px;border-top:1px solid #ffffff14;color:#9fb4ba;font-size:9px}.map-hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:9px 13px;border:1px solid #ffffff1a;border-radius:8px;background:#101b22d9;color:#b9c9ce;font-size:8px;font-weight:750;letter-spacing:.1em;white-space:nowrap;pointer-events:none}.toast{position:fixed;z-index:8;left:50%;bottom:58px;transform:translate(-50%,12px);padding:11px 16px;border:1px solid #ffffff25;border-radius:9px;background:#101b22ed;color:#eff8f8;font-size:11px;opacity:0;pointer-events:none;transition:.2s}.toast.visible{opacity:1;transform:translate(-50%,0)}.maplibregl-ctrl-group{border:1px solid #ffffff24!important;border-radius:10px!important;background:#101b22ef!important}.maplibregl-ctrl button .maplibregl-ctrl-icon{filter:invert(.9)}.maplibregl-ctrl-attrib{background:#101b22d9!important;color:#c3d0d3!important}.maplibregl-ctrl-attrib a{color:#b8e3d8!important}@media(max-width:700px){.topbar{top:12px;left:12px;right:12px;gap:10px;flex-wrap:wrap}.brand{font-size:11px}.search{order:3;width:100%;height:42px}.left-panel{top:112px;left:12px;width:235px;padding:13px}.map-hint{bottom:12px;font-size:7px;max-width:90vw;overflow:hidden}.maplibregl-ctrl-bottom-right{bottom:28px!important}}
+</style></head><body><div id="app"><div id="map" aria-label="Carte 3D interactive du monde"></div>
+<header class="topbar"><a class="brand" href="#"><span class="brand-mark">E</span><span>EARTHVIEW<small>WORLD EXPLORER</small></span></a><form id="search-form" class="search"><span>⌕</span><input id="search-input" type="search" placeholder="Rechercher une ville, une adresse…" autocomplete="off"><button>Explorer</button></form><div class="top-actions"><button id="locate" class="icon-button" title="Me localiser">◎</button><button id="reset" class="icon-button" title="Revenir en France">⌂</button></div></header>
+<aside class="left-panel"><div class="panel-heading">EXPLORATION <span class="live-dot"></span></div><div class="place-card"><div class="eyebrow">POSITION ACTUELLE</div><strong id="place-name">France</strong><span id="place-coords">46.6000° N · 1.8900° E</span></div><div class="panel-section"><div class="section-title">AFFICHAGE</div><label class="toggle-row">Relief 3D<input id="terrain-toggle" type="checkbox" checked><b></b></label><label class="toggle-row">Bâtiments 3D<input id="buildings-toggle" type="checkbox" checked><b></b></label><label class="toggle-row">Routes<input id="roads-toggle" type="checkbox" checked><b></b></label></div><div class="panel-section"><div class="section-title">DONNÉES CARTOGRAPHIQUES</div><div class="data-row"><span>Fond</span><strong>OpenStreetMap</strong></div><div class="data-row"><span>Relief</span><strong>Terrain démo</strong></div><div class="data-row"><span>Vue</span><strong>Globe + 3D</strong></div></div><div class="panel-foot"><span class="live-dot"></span><span id="status">Connexion aux données…</span></div></aside><div class="map-hint">GLISSER POUR TOURNER · MOLETTE POUR ZOOMER · CLIC DROIT POUR INCLINER</div><div id="toast" class="toast" role="status"></div></div>
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script><script>
+(()=>{"use strict";const $=id=>document.getElementById(id),status=$("status"),toast=$("toast"),home={center:[1.89,46.6],zoom:5.25,pitch:48,bearing:-8};let map,timer;
+function say(s){toast.textContent=s;toast.classList.add("visible");clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove("visible"),3200)}
+function coords(lng,lat){$("place-coords").textContent=Math.abs(lat).toFixed(4)+"° "+(lat>=0?"N":"S")+" · "+Math.abs(lng).toFixed(4)+"° "+(lng>=0?"E":"W")}
+function place(n,lng,lat){$("place-name").textContent=n;coords(lng,lat)}
+if(!window.maplibregl){status.textContent="MapLibre inaccessible";say("Impossible de charger le moteur cartographique.");return}
+map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",...home,maxPitch:85,minZoom:1.2,maxZoom:19,hash:true,attributionControl:false,canvasContextAttributes:{antialias:true}});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-right");if(maplibregl.GlobeControl)map.addControl(new maplibregl.GlobeControl(),"bottom-right");map.addControl(new maplibregl.AttributionControl({compact:true}),"bottom-right");
+function terrain(on){if(on){if(!map.getSource("ev-dem"))map.addSource("ev-dem",{type:"raster-dem",url:"https://demotiles.maplibre.org/terrain-tiles/tiles.json",tileSize:256,maxzoom:12});map.setTerrain({source:"ev-dem",exaggeration:1.15})}else map.setTerrain(null)}
+function buildings(){if(map.getLayer("ev-buildings"))return;const l=map.getStyle().layers.find(x=>x.type==="fill"&&(x.id.toLowerCase().includes("building")||x["source-layer"]==="building"));if(!l||!l.source)return;const label=map.getStyle().layers.find(x=>x.type==="symbol");map.addLayer({id:"ev-buildings",type:"fill-extrusion",source:l.source,...(l["source-layer"]?{"source-layer":l["source-layer"]}:{}),minzoom:13,filter:["==",["geometry-type"],"Polygon"],paint:{"fill-extrusion-color":["interpolate",["linear"],["coalesce",["get","render_height"],["get","height"],8],0,"#9aa7ad",30,"#c2b9a7",100,"#8d9ba4"],"fill-extrusion-height":["max",3,["coalesce",["get","render_height"],["get","height"],8]],"fill-extrusion-base":["coalesce",["get","render_min_height"],["get","min_height"],0],"fill-extrusion-opacity":.88}},label&&label.id)}
+function roads(on){map.getStyle().layers.forEach(l=>{if(l.type==="line"&&/road|street|transport/i.test(l.id))map.setLayoutProperty(l.id,"visibility",on?"visible":"none")})}
+map.on("load",()=>{terrain(true);buildings();if(map.getLayer("ev-buildings"))map.setLayoutProperty("ev-buildings","visibility",$("buildings-toggle").checked?"visible":"none");roads($("roads-toggle").checked);status.textContent="Données cartographiques connectées";place("France",...home.center);say("Carte chargée. Zoomez pour découvrir les bâtiments 3D.")});
+map.on("style.load",()=>{terrain($("terrain-toggle").checked);if($("buildings-toggle").checked){buildings();if(map.getLayer("ev-buildings"))map.setLayoutProperty("ev-buildings","visibility","visible")}});
+map.on("error",e=>{if(e.error){console.warn("EarthView",e.error);status.textContent="Carte chargée · données partielles"}});
+map.on("moveend",()=>{const c=map.getCenter();coords(c.lng,c.lat)});
+map.on("click",e=>{const f=map.queryRenderedFeatures(e.point).find(x=>x.layer.type==="fill-extrusion"||x.layer.id.toLowerCase().includes("building"));if(f){const p=f.properties||{};say((p.name||p["name:fr"]||"Bâtiment cartographié")+(p.height?" · "+p.height+" m":""))}});
+$("terrain-toggle").onchange=e=>terrain(e.target.checked);$("buildings-toggle").onchange=e=>{if(e.target.checked)buildings();if(map.getLayer("ev-buildings"))map.setLayoutProperty("ev-buildings","visibility",e.target.checked?"visible":"none")};$("roads-toggle").onchange=e=>roads(e.target.checked);
+$("reset").onclick=()=>{map.flyTo({...home,duration:1800});place("France",...home.center)};
+$("locate").onclick=()=>{if(!navigator.geolocation)return say("Géolocalisation indisponible.");status.textContent="Recherche de votre position…";navigator.geolocation.getCurrentPosition(({coords:c})=>{map.flyTo({center:[c.longitude,c.latitude],zoom:15,pitch:62,duration:2200});place("Votre position",c.longitude,c.latitude);status.textContent="Position localisée"},()=>{status.textContent="Géolocalisation indisponible";say("Autorisez la géolocalisation dans le navigateur.")},{enableHighAccuracy:true,timeout:10000})};
+$("search-form").onsubmit=async e=>{e.preventDefault();const q=$("search-input").value.trim();if(!q)return;const b=e.currentTarget.querySelector("button");b.disabled=true;status.textContent="Recherche du lieu…";try{const u=new URL("https://photon.komoot.io/api/");u.searchParams.set("q",q);u.searchParams.set("limit","5");u.searchParams.set("lang","fr");const r=await fetch(u);if(!r.ok)throw Error("search unavailable");const d=await r.json(),f=d.features&&d.features[0];if(!f){say("Aucun lieu trouvé.");return}const [lng,lat]=f.geometry.coordinates,p=f.properties||{},n=[p.name,p.city,p.state,p.country].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3).join(", ");map.flyTo({center:[lng,lat],zoom:15,pitch:62,duration:2200});place(n||q,lng,lat);status.textContent="Lieu trouvé"}catch(err){console.error(err);say("Service de recherche indisponible.");status.textContent="Recherche indisponible"}finally{b.disabled=false}};
+})();
+</script></body></html>

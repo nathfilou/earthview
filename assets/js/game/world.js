@@ -207,5 +207,15 @@ export function createWorld(scene) {
     setStatus("Préparation du relief IGN · " + chunks.size + " chunks demandés");
     pumpQueue(scene);
   }
-  return { sun, ambient, heightAt, update, get baseAltitude() { return baseAltitude; }, get readyChunks() { return [...chunks.values()].filter(chunk => chunk.status === "ready").length; } };
+  function isAreaReady(x, z, radius) {
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const px = x + dx * radius;
+      const pz = z + dz * radius;
+      const tx = Math.floor((px + CHUNK_SIZE / 2) / CHUNK_SIZE);
+      const tz = Math.floor((pz + CHUNK_SIZE / 2) / CHUNK_SIZE);
+      if (chunks.get(tileKey(tx, tz))?.status !== "ready") return false;
+    }
+    return true;
+  }
+  return { sun, ambient, heightAt, update, isAreaReady, get baseAltitude() { return baseAltitude; } };
 }

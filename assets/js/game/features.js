@@ -201,7 +201,7 @@ export function createRealFeatures(scene, world) {
   let lastX = Infinity, lastZ = Infinity;
 
   async function update(position, force = false) {
-    if (world.baseAltitude === null) return;
+    if (world.baseAltitude === null || world.readyChunks < 9) return;
     if (!force && Math.hypot(position.x - lastX, position.z - lastZ) < REFRESH_DISTANCE) return;
     lastX = position.x; lastZ = position.z;
     const centerLat = ANCHOR.lat + position.z / 111320;

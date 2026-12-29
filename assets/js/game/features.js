@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
-const ANCHOR = { lat: 50.48, lon: 2.28 };
+const ANCHOR = { lat: 50.53071, lon: 2.63947 };
 const RADIUS = 220;
 const MAX_BUILDINGS = 1400;
 const MAX_ROADS = 900;

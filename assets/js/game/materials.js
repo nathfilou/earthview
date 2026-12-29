@@ -153,9 +153,9 @@ export function getBuildingMaterials(wallKind, roofKind) {
   const roof = getSurfaceTexture(roofKind);
   wall.wrapS = wall.wrapT = THREE.RepeatWrapping;
   roof.wrapS = roof.wrapT = THREE.RepeatWrapping;
-  wall.repeat.set(0.16, 0.24);
-  roof.repeat.set(0.16, 0.16);
-  wall.anisotropy = roof.anisotropy = 8;
+  wall.repeat.set(1, 1);
+  roof.repeat.set(1, 1);
+  wall.anisotropy = roof.anisotropy = 16;
   return [
     new THREE.MeshStandardMaterial({ map: roof, roughness: 0.88, metalness: 0.02, side: THREE.DoubleSide }),
     new THREE.MeshStandardMaterial({ map: wall, roughness: 0.94, metalness: 0, side: THREE.DoubleSide })
@@ -163,12 +163,10 @@ export function getBuildingMaterials(wallKind, roofKind) {
 }
 
 export function getRoadMaterial() {
-  return new THREE.MeshStandardMaterial({
+  return new THREE.MeshBasicMaterial({
     map: getSurfaceTexture("asphalt"),
-    color: 0xffffff,
-    roughness: 0.98,
-    metalness: 0,
-    emissive: 0x141414,
-    side: THREE.DoubleSide
+    color: 0xaaa9a5,
+    side: THREE.DoubleSide,
+    toneMapped: false
   });
 }

@@ -241,7 +241,12 @@ export function createWorld(scene) {
     updateTerrainStatus();
     pumpQueue(scene);
   }
-  function isAreaReady(x, z, radius) {
+  function isAreaReady(x, z, radius = 0) {
+    if (radius <= 0) {
+      const tx = Math.floor((x + CHUNK_SIZE / 2) / CHUNK_SIZE);
+      const tz = Math.floor((z + CHUNK_SIZE / 2) / CHUNK_SIZE);
+      return chunks.get(tileKey(tx, tz))?.status === "ready";
+    }
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       const px = x + dx * radius;
       const pz = z + dz * radius;

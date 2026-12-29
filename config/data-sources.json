@@ -58,7 +58,7 @@
       "provider": "IGN Géoplateforme",
       "format": "WFS 2.0 GeoJSON",
       "integration": "prototype-client",
-      "mode": "WFS GeoJSON par emprise carrée de 440 m autour du joueur ; extrusion 3D ; plafond 1400 objets par requête",
+      "mode": "WFS GeoJSON par emprise carrée de 440 m autour du joueur ; volumes 3D, toitures inclinées, matériaux PBR et détails de façade ; plafond 1400 objets par requête",
       "localStorageBytes": 0,
       "layer": "BDTOPO_V3:batiment"
     },
@@ -118,7 +118,7 @@
       "provider": "OpenStreetMap / OpenFreeMap",
       "format": "tuiles vectorielles",
       "integration": "active-client",
-      "mode": "Overpass à la demande : landuse, forêts, parcs, terrains de jeu, parkings, rivières/canaux, chemins piétons/cycles, haies/clôtures, lignes électriques, voies ferrées, arbres, entrées, arrêts, lampadaires, bancs, fontaines, boîtes aux lettres et mobilier urbain ; sans dump local",
+      "mode": "Overpass à la demande : occupation du sol, forêts, parcs, terrains, bâtiments publics, parkings, rivières/canaux, chemins piétons/cycles, haies/clôtures, lignes électriques, voies ferrées, arbres, entrées, arrêts, lampadaires, bancs, bornes, fontaines, boîtes aux lettres et mobilier urbain ; sans dump local",
       "localStorageBytes": 0
     },
     {
@@ -127,7 +127,7 @@
       "provider": "Open-Meteo",
       "format": "JSON API",
       "integration": "active-client",
-      "mode": "API Open-Meteo au point joueur ; météo actuelle, vent, pluie/neige et particules locales ; rafraîchissement temporisé",
+      "mode": "API Open-Meteo au point joueur ; météo actuelle, vent, pluie/neige et particules locales ; cycle solaire calculé selon date/latitude, lune et ciel nuageux animé",
       "localStorageBytes": 0
     },
     {

@@ -69,7 +69,7 @@ try {
   map.on("click", event => {
     const feature = map.queryRenderedFeatures(event.point).find(item => item.layer.type === "fill-extrusion" || item.layer.id.toLowerCase().includes("building"));
     if (!feature) return; const p = feature.properties || {};
-    notify((p.name || p["name:fr"] || "Bâtiment cartographié") + (p.height ? " · " + p.height + " m" : ""));
+    notify((p.name || p["name:fr"] || "Bâtiment cartographié") + ((p.hauteur || p.height) ? " · " + (p.hauteur || p.height) + " m" : ""));
   });
   setupControls(map, ui); setupSearch(map, ui);
 } catch (error) { console.error(error); status.textContent = "Erreur de démarrage"; notify(error.message); }

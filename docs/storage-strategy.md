@@ -29,8 +29,8 @@ EarthView ne doit jamais télécharger le monde complet, le planet OSM, l'ensemb
 | Tuiles et maillages générés | 1,5 Go |
 | Cache local | 0,75 Go |
 | Temporaires / espace de traitement | 0,75 Go |
-| Base de données, index et métadonnées | 0,75 Go |
-| Marge interne non allouée | 0,75 Go |
+| Base de données, index et métadonnées | 0,5 Go |
+| Marge interne non allouée | 4,5 Go |
 | **Total EarthView** | **15,0 Go** |
 | **Réserve hors EarthView** | **au moins 5,0 Go** |
 

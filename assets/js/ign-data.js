@@ -59,6 +59,7 @@ export function setupIgnVectorData(map, onStatus = () => {}) {
     input.addEventListener("change", () => {
       if (input.checked) enabled.add(layerId); else enabled.delete(layerId);
       updateVisibility();
+      lastKey = "";
       refreshIgnVectorData(map, onStatus);
     });
   }
@@ -79,9 +80,10 @@ export function refreshIgnVectorData(map, onStatus = () => {}) {
     lastKey = bbox;
     controller?.abort();
     controller = new AbortController();
+    const requestController = controller;
     const active = datasets.filter(item => enabled.has(item.id));
     onStatus("BD TOPO · chargement de " + active.length + " couches…");
-    const results = await Promise.allSettled(active.map(item => loadType(item, bbox, controller.signal)));
+    const results = await Promise.allSettled(active.map(item => loadType(item, bbox, requestController.signal)));
     let count = 0, failed = 0;
     results.forEach((result, index) => {
       if (result.status === "fulfilled") {
@@ -92,7 +94,7 @@ export function refreshIgnVectorData(map, onStatus = () => {}) {
         console.warn("EarthView BD TOPO", active[index].type, result.reason);
       }
     });
-    if (controller.signal.aborted) return;
+    if (requestController.signal.aborted) return;
     onStatus(failed ? "BD TOPO · " + count + " objets · " + failed + " couche(s) indisponible(s)" : "BD TOPO · " + count + " objets dans la vue");
   }, 650);
 }

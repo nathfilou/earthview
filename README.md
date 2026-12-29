@@ -13,13 +13,17 @@ Explorateur 3D de la Terre, construit à partir de données cartographiques rée
 - Géolocalisation du navigateur.
 - URL partageable avec position, zoom, inclinaison et orientation (hash MapLibre).
 
-## Démarrer
+## Hébergement statique (sans build)
+
+Le site fonctionne directement depuis `index.html`. Aucun Node.js, npm, TypeScript ou bundler n'est nécessaire. Il suffit de servir le dossier du dépôt avec Apache, Nginx ou un hébergement de fichiers statiques.
+
+Pour tester localement :
 
 ```bash
-npm install
-npm run dev
-npm run build
+python3 -m http.server 8080
 ```
+
+MapLibre est chargé depuis un CDN et les données viennent de services distants : une connexion Internet est nécessaire.
 
 ## Données et limites actuelles
 

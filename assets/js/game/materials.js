@@ -12,7 +12,7 @@ const PALETTES = {
   tile: ["#713f32", "#985443", "#572f28"],
   slate: ["#454d54", "#626a70", "#30383e"],
   metal: ["#515b5c", "#707a78", "#3b4445"],
-  asphalt: ["#343638", "#454749", "#292b2d"]
+  asphalt: ["#626563", "#777a77", "#505451"]
 };
 
 function hash(x, y, seed = 1) {
@@ -22,7 +22,7 @@ function hash(x, y, seed = 1) {
 }
 
 function makeCanvasTexture(kind) {
-  const size = 256;
+  const size = 512;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d", { alpha: false });
@@ -37,7 +37,7 @@ function makeCanvasTexture(kind) {
     parseInt(hex.slice(5, 7), 16)
   ]);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const noise = (hash(x, y, kind.length) - 0.5) * 28;
+    const noise = (hash(x, y, kind.length) - 0.5) * 14;
     const i = (y * size + x) * 4;
     for (let c = 0; c < 3; c++) image.data[i + c] = Math.max(0, Math.min(255, base[0][c] + noise));
     image.data[i + 3] = 255;
@@ -45,7 +45,7 @@ function makeCanvasTexture(kind) {
   ctx.putImageData(image, 0, 0);
 
   if (kind === "brick") {
-    const row = 24, brick = 52;
+    const row = 48, brick = 104;
     for (let y = 0; y <= size; y += row) {
       ctx.strokeStyle = "rgba(35,24,20,.65)";
       ctx.lineWidth = 2;
@@ -56,51 +56,51 @@ function makeCanvasTexture(kind) {
       }
     }
     ctx.strokeStyle = "rgba(225,183,148,.18)"; ctx.lineWidth = 1;
-    for (let y = 3; y < size; y += row) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(size,y); ctx.stroke(); }
+    for (let y = 6; y < size; y += row) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(size,y); ctx.stroke(); }
   } else if (kind === "tile") {
-    for (let y = 0; y < size + 22; y += 22) {
-      const offset = (Math.floor(y / 22) % 2) * 16;
-      for (let x = -20; x < size + 20; x += 32) {
+    for (let y = 0; y < size + 44; y += 44) {
+      const offset = (Math.floor(y / 44) % 2) * 32;
+      for (let x = -40; x < size + 40; x += 64) {
         ctx.fillStyle = "rgba(28,18,16,.22)";
-        ctx.beginPath(); ctx.arc(x + offset, y, 17, 0.08, Math.PI - 0.08); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + offset, y, 34, 0.08, Math.PI - 0.08); ctx.fill();
         ctx.strokeStyle = "rgba(225,157,122,.35)";
-        ctx.beginPath(); ctx.arc(x + offset, y - 1, 15, 0.1, Math.PI - 0.1); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x + offset, y - 2, 30, 0.1, Math.PI - 0.1); ctx.stroke();
       }
     }
   } else if (kind === "slate") {
-    for (let y = 0; y < size; y += 30) {
-      const offset = (Math.floor(y / 30) % 2) * 24;
-      for (let x = -24; x < size; x += 48) {
+    for (let y = 0; y < size; y += 60) {
+      const offset = (Math.floor(y / 60) % 2) * 48;
+      for (let x = -48; x < size; x += 96) {
         ctx.strokeStyle = "rgba(12,18,22,.55)";
-        ctx.strokeRect(x + offset, y, 48, 30);
+        ctx.strokeRect(x + offset, y, 96, 60);
         ctx.strokeStyle = "rgba(175,190,195,.13)";
         ctx.beginPath(); ctx.moveTo(x + offset + 2, y + 2); ctx.lineTo(x + offset + 46, y + 2); ctx.stroke();
       }
     }
   } else if (kind === "stone") {
-    for (let y = 0; y < size; y += 42) {
-      const offset = (Math.floor(y / 42) % 2) * 27;
-      for (let x = -28; x < size; x += 54) {
+    for (let y = 0; y < size; y += 84) {
+      const offset = (Math.floor(y / 84) % 2) * 54;
+      for (let x = -56; x < size; x += 108) {
         ctx.fillStyle = "rgba(235,231,211,.07)";
-        ctx.fillRect(x + offset + 2, y + 2, 48, 36);
+        ctx.fillRect(x + offset + 4, y + 4, 96, 72);
         ctx.strokeStyle = "rgba(35,38,34,.35)";
-        ctx.strokeRect(x + offset, y, 52, 40);
+        ctx.strokeRect(x + offset, y, 104, 80);
       }
     }
   } else if (kind === "metal") {
-    for (let x = 0; x < size; x += 12) {
-      ctx.fillStyle = "rgba(225,235,230,.12)"; ctx.fillRect(x, 0, 2, size);
-      ctx.fillStyle = "rgba(8,12,12,.18)"; ctx.fillRect(x + 5, 0, 3, size);
+    for (let x = 0; x < size; x += 24) {
+      ctx.fillStyle = "rgba(225,235,230,.12)"; ctx.fillRect(x, 0, 4, size);
+      ctx.fillStyle = "rgba(8,12,12,.18)"; ctx.fillRect(x + 10, 0, 6, size);
     }
   } else if (kind === "grass") {
-    for (let i = 0; i < 2200; i++) {
+    for (let i = 0; i < 5000; i++) {
       const x = hash(i, 2, 13) * size, y = hash(i, 3, 19) * size;
       const light = hash(i, 4, 23) > 0.52;
       ctx.fillStyle = light ? "rgba(169,177,104,.15)" : "rgba(19,34,17,.22)";
       ctx.fillRect(x, y, 1 + hash(i,5,4) * 2, 1 + hash(i,6,6) * 3);
     }
   } else if (kind === "asphalt") {
-    for (let i = 0; i < 1800; i++) {
+    for (let i = 0; i < 3600; i++) {
       const x = hash(i, 2, 7) * size, y = hash(i, 3, 11) * size;
       const light = hash(i, 4, 17) > 0.5;
       ctx.fillStyle = light ? "rgba(190,190,185,.12)" : "rgba(5,7,8,.2)";
@@ -129,9 +129,14 @@ export function getSurfaceTexture(kind) {
 export function getBuildingMaterials(wallKind, roofKind) {
   const wall = getSurfaceTexture(wallKind);
   const roof = getSurfaceTexture(roofKind);
+  wall.wrapS = wall.wrapT = THREE.RepeatWrapping;
+  roof.wrapS = roof.wrapT = THREE.RepeatWrapping;
+  wall.repeat.set(0.16, 0.16);
+  roof.repeat.set(0.16, 0.16);
+  wall.anisotropy = roof.anisotropy = 8;
   return [
-    new THREE.MeshStandardMaterial({ map: roof, roughness: 0.94, metalness: 0.02, side: THREE.DoubleSide, emissive: 0x171717 }),
-    new THREE.MeshStandardMaterial({ map: wall, roughness: 0.96, metalness: 0, side: THREE.DoubleSide, emissive: 0x171717 })
+    new THREE.MeshStandardMaterial({ map: roof, roughness: 0.88, metalness: 0.02, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ map: wall, roughness: 0.94, metalness: 0, side: THREE.DoubleSide })
   ];
 }
 

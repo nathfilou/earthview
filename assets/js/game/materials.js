@@ -168,6 +168,7 @@ export function getRoadMaterial() {
     color: 0xffffff,
     roughness: 0.98,
     metalness: 0,
+    emissive: 0x141414,
     side: THREE.DoubleSide
   });
 }

@@ -1,112 +1,72 @@
-# Architecture
+# Architecture du jeu EarthView
 
-## Application actuelle
+## Direction
 
-- JavaScript natif avec modules ES (.js), HTML et CSS séparés ; pas de TypeScript et pas de compilation obligatoire.
-- MapLibre GL JS pour le globe 3D, la carte vectorielle, le relief de démonstration, la navigation et les extrusions de bâtiments.
-- Éclairage solaire dynamique calculé dans le navigateur à partir de la date, de l’heure et des coordonnées ; la lumière, le ciel et l’ambiance changent au fil du jour.
-- Météo Open-Meteo reliée à des effets légers de pluie/neige côté navigateur ; particules temporaires, sans fichiers d’assets téléchargés.
-- OpenFreeMap Liberty pour les tuiles vectorielles dérivées d'OSM.
-- Photon pour le géocodage.
-- Open-Meteo pour la météo ponctuelle affichée dans le panneau latéral.
-- Les services distants ne sont pas répliqués localement et leurs quotas / disponibilités ne sont pas garantis.
+EarthView est un **jeu vidéo 3D d'exploration libre**. Le joueur se déplace dans un environnement à l'échelle du monde ; l'interface cartographique n'est pas le rendu principal. Three.js fournit le rendu WebGL, le contrôleur, les objets, la physique à venir et le streaming de scènes.
 
-## Architecture cible du jeu 3D
+## État du prototype
 
-```text
-Sources ouvertes / sous licence
-  ├─ France : IGN BD TOPO, BD ORTHO, RGE ALTI, LiDAR HD, BD FORÊT, BAN, BDNB
-  ├─ Monde : OSM, Copernicus DEM, Sentinel, ESA WorldCover, Natural Earth
-  ├─ Environnement : météo, climat, hydrographie, océans, végétation, lumière nocturne
-  └─ Détails locaux : images de rue et scans 3D explicitement autorisés
-          ↓
-Découverte / téléchargement par emprise / acquisition versionnée
-          ↓
-Manifeste de provenance et de licence
-          ↓
-Ingestion reproductible + validation CRS / unités
-          ↓
-Nettoyage / déduplication / fusion avec priorité documentée
-          ↓
-PostGIS + stockage objet (COG, COPC/LAZ, maillages, textures)
-          ↓
-Tuiles vectorielles + terrain multi-LOD + textures
-          ↓
-API / CDN / cache régional / streaming de chunks
-          ↓
-Client 3D : terrain, bâtiments, routes, eau, végétation, météo, lumière
-```
+Le premier prototype jouable utilise :
+- Three.js en module ES chargé depuis un CDN ;
+- un contrôleur WASD avec Pointer Lock, course et vues première/troisième personne ;
+- un terrain de test procédural, une végétation instanciée et quelques maisons simples ;
+- un éclairage solaire basique dérivé de l'heure locale.
 
-## Hiérarchie de couverture
+Le terrain procédural est un **placeholder**. Il ne faut pas le présenter comme une reproduction du Pas-de-Calais. Les coordonnées du joueur sont pour l'instant une conversion locale approximative autour de 50.48 N, 2.28 E.
 
-1. **Monde** : Natural Earth, OSM, Copernicus DEM, WorldCover et données globales.
-2. **Pays / région** : référentiels nationaux plus détaillés lorsqu'ils sont disponibles et autorisés.
-3. **Zone locale** : LiDAR, orthophotos récentes, données urbaines détaillées et images de rue licenciées.
-4. **Site exceptionnel** : maillages photogrammétriques ou scans 3D dont la redistribution est permise.
+## Architecture cible
 
-Chaque objet conserve sa source, sa date, sa précision estimée et son niveau de confiance. Une donnée mondiale grossière ne doit pas écraser une donnée locale plus précise.
+    Données géographiques mondiales + données nationales plus précises
+           ↓
+    Index spatial / manifeste de provenance et licences
+           ↓
+    Sélection des chunks autour du joueur
+           ↓
+    Téléchargement direct et partiel des données
+           ↓
+    Workers : décodage, triangulation, simplification
+           ↓
+    Cache local borné et versionné
+           ↓
+    Scène Three.js : terrain + routes + bâtiments + eau + végétation
+           ↓
+    LOD / frustum culling / occlusion / instancing
+           ↓
+    Contrôleur + collisions + interactions + environnement
 
-## Normalisation et fusion
+## Système géospatial
 
-- EPSG:4326 pour l'échange ; Lambert-93 (EPSG:2154) pour les traitements français lorsque pertinent.
-- Ne pas supposer que les altitudes partagent le même datum vertical : conserver et convertir les références verticales.
-- Conserver les identifiants sources et créer un identifiant EarthView stable.
-- Résoudre les doublons OSM / IGN selon distance, date, attributs et confiance ; ne pas fusionner automatiquement les objets ambigus.
-- Séparer géométrie observée, attributs dérivés, données simulées et éléments créés par les joueurs.
-- Conserver les données brutes immuables ; reconstruire les produits dérivés depuis des traitements versionnés.
+- Référentiel global : longitude/latitude et identifiants de tuiles stables.
+- Coordonnées locales de rendu : repère métrique centré sur le joueur (origine flottante) pour éviter les imprécisions numériques à l'échelle de la Terre.
+- Terrain : MNT découpé en chunks avec niveaux de résolution adaptatifs.
+- France : RGE ALTI, BD TOPO, BD FORÊT, LiDAR HD selon disponibilité, précision et licence.
+- Monde : Copernicus DEM, OSM, ESA WorldCover et autres sources dont les conditions autorisent l'usage visé.
+- Chaque donnée conserve sa source, sa date, son système de coordonnées, son unité, sa précision et sa licence.
 
-## Formats et stockage envisagés
+## Streaming et mémoire
 
-- PostgreSQL + PostGIS : objets vectoriels, index spatiaux, métadonnées et versions.
-- GeoParquet / FlatGeobuf / GeoPackage : échanges et lots vectoriels.
-- PMTiles / MVT : distribution vectorielle compacte par tuiles.
-- Cloud Optimized GeoTIFF (COG) : orthophotos, occupation du sol et rasters d'élévation.
-- LAZ / COPC : nuages de points LiDAR et accès spatial partiel.
-- glTF / 3D Tiles : maillages et scènes 3D diffusés par niveaux de détail.
-- Stockage objet : sources brutes et artefacts dérivés ; ne pas stocker de gros rasters ou nuages dans Git.
-- Cache court pour requêtes dynamiques, jamais source de vérité.
+- Charger seulement les chunks dans le rayon utile, avec préchargement dans la direction du déplacement.
+- Annuler les requêtes devenues inutiles.
+- Décharger géométries, textures, buffers et matériaux quand les chunks sortent du rayon.
+- Instancing pour les arbres, lampadaires et objets répétés.
+- LOD géométrique et textural selon distance et budget GPU.
+- Workers pour le décodage et la préparation.
+- Cache joueur borné en taille et expiration ; ne pas supposer que le navigateur supprimera automatiquement son cache HTTP à la fermeture.
+- Dégradation progressive : données locales haute résolution, données régionales, puis données globales plus grossières.
 
-Ces formats sont une cible à benchmarker, pas une implémentation existante.
+## Budget
 
-## Moteur et streaming
+- Maximum absolu sur le stockage du projet : **15 Go**.
+- Pas de données géographiques brutes lourdes dans Git.
+- Le VPS est limité à environ 10 Mbit/s : les gros flux de données doivent aller directement du navigateur aux fournisseurs lorsque c'est autorisé.
+- Mesurer séparément stockage serveur, cache navigateur, RAM et mémoire GPU.
 
-Le prototype MapLibre valide le globe et les couches cartographiques. Le vrai jeu nécessitera probablement un moteur 3D dédié (Three.js pour un moteur web personnalisé, ou un moteur de jeu si interactions et performances l'exigent). Le choix final doit être validé par un prototype de streaming.
+## Réalisme
 
-- Tuiles/chunks indexés spatialement ; chargement autour du joueur et déchargement hors rayon.
-- LOD géométrique, textures multi-résolution et simplification par distance.
-- Instancing pour arbres, mobilier et objets répétitifs.
-- Occlusion culling, frustum culling, batching et budgets GPU/mémoire.
-- Workers pour décodage et préparation hors du thread principal.
-- Cache local versionné, préchargement intelligent et reprise des téléchargements.
-- Dégradation progressive : détails locaux haute définition, données régionales, puis fallback mondial.
-- Mesurer chargement, mémoire, débit réseau, FPS et coût GPU sur plusieurs machines.
+Les bâtiments doivent provenir de géométries et attributs géographiques réels lorsque disponibles. Les façades et intérieurs ne doivent pas être présentés comme exacts sans source adaptée. Les intérieurs procéduraux seront signalés comme simulés.
 
-## Monde dynamique
+Le soleil doit être calculé à partir de la date, de l'heure et de la position réelle. La météo devra être spatialisée et horodatée ; les effets visuels ne doivent pas être confondus avec des observations réelles.
 
-Dans le prototype, le globe est activé avec la projection 3D MapLibre. Le soleil est recalculé toutes les 30 secondes et après déplacement de la caméra ; la météo déclenche des particules de pluie/neige limitées et dessinées dans un canvas mémoire. Ce n’est pas encore une simulation atmosphérique volumétrique : nuages 3D, radar spatial, éclairs et accumulation au sol restent à développer.
+## Qualité et validation
 
-- Soleil calculé selon position, date et heure ; heure solaire distincte du fuseau horaire.
-- Météo spatialisée sur une grille, interpolation contrôlée et horodatage de chaque cellule.
-- Nuages, pluie, neige, brouillard et vent comme effets pilotés par des données, pas comme météo inventée.
-- Marées, vagues et courants si une source marine adaptée existe.
-- Saisons et végétation selon climat, espèces et données locales.
-- Événements temps réel horodatés avec provenance et fraîcheur visibles.
-
-## Intérieurs et façades
-
-- Les empreintes et hauteurs ne révèlent pas les plans intérieurs.
-- Façades réalistes seulement à partir de modèles ou d'images dont les droits autorisent les dérivés nécessaires.
-- Intérieurs procéduraux cohérents avec usage, surface et enveloppe extérieure, mais identifiés comme simulés.
-- Aucun intérieur présenté comme reproduction exacte sans source réelle vérifiable.
-
-## Sécurité, licence et exploitation
-
-- Aucun secret API dans le client ; les fournisseurs à clé passent par le backend.
-- Quotas et conditions respectés ; pas de scraping ni contournement.
-- Manifeste de provenance, licence et attribution attaché à chaque lot et produit dérivé.
-- Révision des droits avant redistribution ou commercialisation.
-- Services de production auto-hébergés ou contractuels ; pas de dépendance à des serveurs de démonstration.
-
-## Optimisations prévues
-
-Vector tiles, simplification topologique par zoom, instancing, streaming spatial, LOD, workers, compression, cache HTTP/CDN, budgets mémoire/GPU, chargement différé et télémétrie.
+Chaque étape doit être testée dans un navigateur réel. Suivre FPS, temps de chargement, débit, mémoire CPU/GPU, nombre de chunks et taux de cache. Ne pas annoncer une intégration comme testée avant de l'avoir vérifiée.

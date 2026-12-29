@@ -1,9 +1,34 @@
 import { CONFIG } from "./config.js";
+
 export function setTerrain(map, enabled) {
   if (!enabled) return map.setTerrain(null);
   if (!map.getSource("ev-dem")) map.addSource("ev-dem", { type: "raster-dem", url: CONFIG.terrainUrl, tileSize: 256, maxzoom: 12 });
   map.setTerrain({ source: "ev-dem", exaggeration: 1.15 });
 }
+
+export function addIgnBasemaps(map) {
+  const base = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
+  const sources = [
+    ["ev-ign-plan", base + "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png", "png"],
+    ["ev-ign-ortho", base + "&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg", "jpg"]
+  ];
+  for (const [id, tiles] of sources) {
+    if (!map.getSource(id)) map.addSource(id, { type: "raster", tiles: [tiles], tileSize: 256, attribution: "IGN — Géoplateforme" });
+  }
+  if (!map.getLayer("ev-ign-plan")) map.addLayer({ id: "ev-ign-plan", type: "raster", source: "ev-ign-plan", layout: { visibility: "none" }, paint: { "raster-opacity": 1 } });
+  if (!map.getLayer("ev-ign-ortho")) map.addLayer({ id: "ev-ign-ortho", type: "raster", source: "ev-ign-ortho", layout: { visibility: "none" }, paint: { "raster-opacity": 1 } });
+}
+
+export function setBasemap(map, mode) {
+  const plan = map.getLayer("ev-ign-plan"), ortho = map.getLayer("ev-ign-ortho");
+  if (plan) map.setLayoutProperty("ev-ign-plan", "visibility", mode === "plan" ? "visible" : "none");
+  if (ortho) map.setLayoutProperty("ev-ign-ortho", "visibility", mode === "ortho" ? "visible" : "none");
+  if (mode === "osm") {
+    if (plan) map.setLayoutProperty("ev-ign-plan", "visibility", "none");
+    if (ortho) map.setLayoutProperty("ev-ign-ortho", "visibility", "none");
+  }
+}
+
 export function addBuildings(map) {
   if (map.getLayer("ev-buildings")) return true;
   const style = map.getStyle();
@@ -29,6 +54,6 @@ export function addPilotBoundary(map, geojson) {
   if (map.getLayer("ev-pilot-outline")) map.removeLayer("ev-pilot-outline");
   if (map.getSource("ev-pilot-boundary")) map.removeSource("ev-pilot-boundary");
   map.addSource("ev-pilot-boundary", { type: "geojson", data: geojson });
-  map.addLayer({ id: "ev-pilot-fill", type: "fill", source: "ev-pilot-boundary", paint: { "fill-color": "#4bb9a0", "fill-opacity": 0.055 } });
-  map.addLayer({ id: "ev-pilot-outline", type: "line", source: "ev-pilot-boundary", paint: { "line-color": "#74e0c4", "line-width": 2.5, "line-opacity": 0.95 } });
+  map.addLayer({ id: "ev-pilot-fill", type: "fill", source: "ev-pilot-boundary", paint: { "fill-color": "#4bb9a0", "fill-opacity": 0.035 } });
+  map.addLayer({ id: "ev-pilot-outline", type: "line", source: "ev-pilot-boundary", paint: { "line-color": "#43bda1", "line-width": 2, "line-opacity": 0.95 } });
 }

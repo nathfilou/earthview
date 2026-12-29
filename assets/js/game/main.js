@@ -50,7 +50,7 @@ let environmentTimer = 0;
 function updateEnvironment() {
   const now=new Date(),hour=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
   const dayOfYear=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(now.getFullYear(),0,0))/86400000);
-  const declination=23.44*Math.PI/180*Math.sin(2*Math.PI*(284+dayOfYear)/365.2422),latitude=50.53071*Math.PI/180,hourAngle=(hour-12)*Math.PI/12;
+  const declination=23.44*Math.PI/180*Math.sin(2*Math.PI*(284+dayOfYear)/365.2422),latitude=50.53071*Math.PI/180;\n  const b=2*Math.PI*(dayOfYear-81)/364,equationMinutes=9.87*Math.sin(2*b)-7.53*Math.cos(b)-1.5*Math.sin(b);\n  const solarMinutes=now.getUTCHours()*60+now.getUTCMinutes()+now.getUTCSeconds()/60+4*2.63947+equationMinutes,hourAngle=(solarMinutes/60-12)*Math.PI/12;
   const east=-Math.cos(declination)*Math.sin(hourAngle),north=Math.sin(latitude)*Math.cos(declination)*Math.cos(hourAngle)-Math.cos(latitude)*Math.sin(declination),up=Math.sin(latitude)*Math.sin(declination)+Math.cos(latitude)*Math.cos(declination)*Math.cos(hourAngle);
   const sunVector=new THREE.Vector3(east,up,north).normalize();sunDisc.position.copy(sunVector).multiplyScalar(720);world.sun.position.copy(sunVector).multiplyScalar(180);
   const daylight=THREE.MathUtils.clamp((up+0.12)/0.82,0,1),cloudCover=weather.current.clouds||0;cloudDome.material.opacity=.12+cloudCover/100*.78;world.sun.intensity=(0.08+daylight*2.15)*(1-cloudCover/100*.42);world.ambient.intensity=0.24+daylight*.78;

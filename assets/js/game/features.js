@@ -208,6 +208,7 @@ function buildScene(features, roads, world) {
     const geometry = mergeGeometries(geometries);
     if (!geometry) continue;
     const mesh = new THREE.Mesh(geometry, materials);
+    mesh.frustumCulled = false;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -215,6 +216,7 @@ function buildScene(features, roads, world) {
   const roadGeometry = mergeGeometries(roads.map(f => makeRoadGeometry(f, world)).filter(Boolean));
   if (roadGeometry) {
     const road = new THREE.Mesh(roadGeometry, getRoadMaterial());
+    road.frustumCulled = false;
     road.receiveShadow = true;
     group.add(road);
   }

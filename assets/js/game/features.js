@@ -210,7 +210,10 @@ function collectWindowMatrices(features, world) {
         const a=points[i-1], b=points[i], dx=b.x-a.x, dz=b.z-a.z, length=Math.hypot(dx,dz);
         if (length < 5.2 || length > 65) continue;
         const tangent=new THREE.Vector3(dx/length,0,dz/length);
-        const normal=new THREE.Vector3(dz/length*orientation,0,-dx/length*orientation);
+        const midX=(a.x+b.x)*0.5,midZ=(a.z+b.z)*0.5;
+        let nx=dz/length,nz=-dx/length;
+        if(pointInRing(midX+nx*0.4,midZ+nz*0.4,points)){nx=-nx;nz=-nz;}
+        const normal=new THREE.Vector3(nx,0,nz);
         const rotation=new THREE.Quaternion().setFromUnitVectors(unit,tangent);
         const count=Math.max(1,Math.min(14,Math.floor((length-1.6)/3.2)));
         const spacing=length/(count+1);
@@ -225,8 +228,8 @@ function collectWindowMatrices(features, world) {
             jambs.push(matrix(new THREE.Vector3(-sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
             jambs.push(matrix(new THREE.Vector3(sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
             lintels.push(matrix(new THREE.Vector3(0,0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));
-            sills.push(matrix(new THREE.Vector3(0,-0.66,0.035),new THREE.Vector3(1.32,0.11,0.23)));
-            glass.push(matrix(new THREE.Vector3(0,0,-0.025),new THREE.Vector3(1.02,1.18,0.035)));
+            sills.push(matrix(new THREE.Vector3(0,-0.66,-0.035),new THREE.Vector3(1.32,0.11,0.23)));
+            glass.push(matrix(new THREE.Vector3(0,0,0.025),new THREE.Vector3(1.02,1.18,0.035)));
           }
         }
       }

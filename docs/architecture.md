@@ -14,7 +14,7 @@ Le premier prototype jouable utilise :
 - les axes routiers BD TOPO convertis en rubans 3D.
 - un éclairage solaire basique dérivé de l'heure locale.
 
-Le relief est demandé au service altimétrique IGN avec la ressource `ign_rge_alti_wld`. Le client échantillonne une grille de 65 × 65 points par chunk de 256 m. Les bâtiments (`BDTOPO_V3:batiment`) et les tronçons routiers (`BDTOPO_V3:troncon_de_route`) sont interrogés par WFS dans une emprise d’environ 700 m autour du joueur. Les empreintes de bâtiments sont extrudées selon leur hauteur connue ou une estimation par étages ; les routes sont rendues en rubans 3D conformés au terrain. Les coordonnées restent ancrées autour de 50.48 N, 2.28 E.
+Le relief est demandé au service altimétrique IGN avec la ressource `ign_rge_alti_wld` et chaque chunk reçoit aussi son orthophoto aérienne BD ORTHO depuis le WMS IGN. Le client échantillonne une grille de 65 × 65 points par chunk de 256 m. Les bâtiments (`BDTOPO_V3:batiment`) et les tronçons routiers (`BDTOPO_V3:troncon_de_route`) sont interrogés par WFS dans une emprise d’environ 700 m autour du joueur. Les empreintes de bâtiments sont extrudées selon leur hauteur connue ou une estimation par étages ; les routes sont rendues en rubans 3D conformés au terrain. Les coordonnées restent ancrées autour de 50.48 N, 2.28 E.
 
 ## Architecture cible
 

@@ -10,19 +10,19 @@ La France est la première zone de qualité maximale, mais le système doit êtr
 
 | Source | Données utiles au jeu | État | Documentation |
 |---|---|---|---|
-| IGN BD TOPO | Bâtiments, hauteurs, routes, voies ferrées, ponts, tunnels, hydrographie, équipements, végétation, toponymes, infrastructures | À acquérir / traiter | [Fiche BD TOPO](https://geoservices.ign.fr/bdtopo) · [data.gouv.fr](https://www.data.gouv.fr/datasets/bd-topo-r) |
+| IGN BD TOPO | Bâtiments, hauteurs, routes, voies ferrées, ponts, tunnels, hydrographie, équipements, végétation, toponymes, infrastructures | WFS actif pour bâtiments, routes, cours d’eau et végétation ; classes complémentaires à ajouter | [Fiche BD TOPO](https://geoservices.ign.fr/bdtopo) · [data.gouv.fr](https://www.data.gouv.fr/datasets/bd-topo-r) |
 | IGN BD TOPO Express | Éditions plus fréquentes pour suivre les évolutions | À étudier | [IGN](https://geoservices.ign.fr/bdtopo) |
 | IGN BD TOPO Différentiel | Changements géométriques et attributaires entre éditions | À étudier | [IGN](https://geoservices.ign.fr/bdtopo) |
-| IGN BD ORTHO | Orthophotos aériennes RGB / infrarouge selon campagnes | À acquérir / traiter | [IGN](https://geoservices.ign.fr/bdortho) |
-| IGN RGE ALTI | Modèle numérique de terrain, relief et pentes | À acquérir / traiter | [IGN](https://geoservices.ign.fr/rgealti) |
+| IGN BD ORTHO | Orthophotos aériennes RGB / infrarouge selon campagnes | WMTS actif ; acquisition locale non effectuée | [IGN](https://geoservices.ign.fr/bdortho) |
+| IGN RGE ALTI | Modèle numérique de terrain, relief et pentes | API d’altitude ponctuelle active ; MNT raster complet à intégrer au terrain 3D | [IGN](https://geoservices.ign.fr/rgealti) |
 | IGN LiDAR HD | Nuages de points 3D, terrain, végétation, toitures et structures visibles selon couverture | Priorité haute, à acquérir | [IGN](https://geoservices.ign.fr/lidarhd) |
 | IGN BD FORÊT | Essences et peuplements forestiers | À étudier | [Catalogue IGN](https://geoservices.ign.fr/) |
 | IGN OCS GE / CoSIA | Occupation du sol détaillée : bâti, végétation, routes, sols artificialisés | À étudier, couverture variable | [Catalogue IGN](https://geoservices.ign.fr/) |
 | IGN ADMIN EXPRESS | Pays, régions, départements, communes et limites administratives | À acquérir | [Catalogue IGN](https://geoservices.ign.fr/) |
-| Plan IGN | Référence cartographique, noms et contrôle visuel | Service identifié | [Plan IGN](https://geoservices.ign.fr/planign) |
-| Géoplateforme WMTS | Orthophotos et couches raster IGN publiées en tuiles | Service identifié | [GetCapabilities](https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities) |
+| Plan IGN | Référence cartographique, noms et contrôle visuel | WMTS actif | [Plan IGN](https://geoservices.ign.fr/planign) |
+| Géoplateforme WMTS | Orthophotos et couches raster IGN publiées en tuiles | Plan, BD ORTHO, cadastre et pentes actifs | [GetCapabilities](https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities) |
 | Géoplateforme WMS-Raster | Couches raster à la demande | Service identifié | [GetCapabilities](https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities) |
-| Géoplateforme WFS / vecteur / TMS | Objets et tuiles selon les produits diffusés | À configurer par produit | [Documentation](https://geoservices.ign.fr/documentation) |
+| Géoplateforme WFS / vecteur / TMS | Objets et tuiles selon les produits diffusés | WFS BD TOPO actif pour 4 classes ; TMS à étudier | [Documentation](https://geoservices.ign.fr/documentation) |
 | BDNB | Attributs du parc immobilier, typologies et caractéristiques disponibles | À étudier | [BDNB](https://bdnb.io/) |
 | Base Adresse Nationale | Adresses, numéros, voies et points d'adresse | À acquérir | [API Adresse](https://adresse.data.gouv.fr/api-doc/adresse) |
 | Cadastre / PCI | Parcelles, sections et bâtiments cadastraux ; référence foncière, pas une vérité architecturale | À étudier | [Cadastre Etalab](https://cadastre.data.gouv.fr/) |

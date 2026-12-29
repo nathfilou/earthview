@@ -8,13 +8,14 @@
 - Déplacement WASD / flèches, course avec Shift, regard à la souris via Pointer Lock.
 - Bascule première / troisième personne.
 - Relief réel RGE ALTI streamé directement depuis l’IGN par chunks de 256 m (grille 65 × 65, pas de 4 m).
-- Orthophotos aériennes BD ORTHO demandées par WMS pour chaque chunk, en 512 × 512 pixels.
+- Orthophotos aériennes IGN demandées par WMS pour chaque chunk (512 × 512), avec tentative de la couche haute résolution BD ORTHO 20 cm puis repli sur la couche photographique standard.
+- Textures de surface pour façades, briques, pierre, enduit, béton, bois, tuiles, ardoises, métal et asphalte ; choix guidé par les attributs de matériaux BD TOPO quand ils sont renseignés.
 - Empreintes BD TOPO des bâtiments extrudées en volumes 3D ; hauteurs IGN utilisées quand elles existent.
 - Tronçons routiers BD TOPO convertis en rubans 3D posés sur le relief ; requêtes locales renouvelées pendant le déplacement.
 - Coordonnées géographiques approximatives calculées depuis la centre-ville de Béthune, dans le Pas-de-Calais.
 - Aucun gros jeu de données stocké dans le dépôt : les ressources géographiques sont streamées directement depuis l’IGN et libérées hors zone.
 
-**Limite importante :** les volumes utilisent les empreintes BD TOPO, mais les façades, fenêtres, toitures détaillées et intérieurs ne sont pas encore reconstruits. Les routes sont simplifiées pour le rendu. La couverture dépend des données disponibles ; l’accès WFS et l’alignement complet doivent encore être validés dans le navigateur.
+**Limite importante :** les textures de façades et de toitures sont actuellement procédurales et adaptées aux matériaux décrits dans BD TOPO ; ce ne sont pas encore des photos réelles prises sur chaque bâtiment. Les fenêtres, portes, gouttières, cheminées et intérieurs ne sont pas encore reconstruits. Les routes sont simplifiées pour le rendu. La couverture dépend des données disponibles ; l’accès WFS et l’alignement complet doivent encore être validés dans le navigateur.
 
 ## Commandes
 

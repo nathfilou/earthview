@@ -174,14 +174,37 @@ function makeBuildingGeometry(feature, world) {
       path.closePath();
       shape.holes.push(path);
     }
+    const baseY = buildingBaseY(properties, center, world);
     const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 1 });
     geometry.rotateX(-Math.PI / 2);
-    geometry.translate(0, buildingBaseY(properties, center, world), 0);
+    geometry.translate(0, baseY, 0);
     geometry.computeVertexNormals();
     geometries.push(geometry);
   }
   const materials = buildingMaterialKinds(properties);
-  return { geometries, materialKey: materials.wall + "|" + materials.roof, materials };
+  const roofGeometries = [];
+  for (const polygon of polygonsOf(feature.geometry)) {
+    const ring = polygon[0];
+    if (!ring || ring.length < 4) continue;
+    const points = ring.map(toLocal);
+    const center = points.reduce((a,p)=>({x:a.x+p.x/points.length,z:a.z+p.z/points.length}),{x:0,z:0});
+    const baseY = buildingBaseY(properties, center, world) + height;
+    const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
+    const minZ=Math.min(...points.map(p=>p.z)),maxZ=Math.max(...points.map(p=>p.z));
+    const roofRise = Math.max(0.65,Math.min(2.4,Math.min(maxX-minX,maxZ-minZ)*0.22));
+    const positions=[],uvs=[],indices=[];
+    const apexIndex=0;
+    positions.push(center.x,baseY+roofRise,center.z);
+    uvs.push(center.x/2,center.z/2);
+    for(const point of points){positions.push(point.x,baseY+0.035,point.z);uvs.push(point.x/2,point.z/2);}
+    for(let i=0;i<points.length;i++)indices.push(apexIndex,i+1,(i+1)%points.length+1);
+    const roof=new THREE.BufferGeometry();
+    roof.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+    roof.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+    roof.setIndex(indices);roof.computeVertexNormals();
+    roofGeometries.push(roof);
+  }
+  return { geometries, roofGeometries, materialKey: materials.wall + "|" + materials.roof, materials };
 }
 
 function collectWindowMatrices(features, world) {
@@ -352,9 +375,9 @@ function addOsmGeoObjects(group,elements,world) {
       if(t.waterway){const w=parseFloat(t.width)||(["river","canal"].includes(t.waterway)?5:t.waterway==="stream"?1.5:0.8);for(let i=1;i<pts.length;i++)strip(water,pts[i-1],pts[i],Math.min(18,w));}
       if(t.highway&&["footway","path","cycleway","pedestrian","steps","track","service"].includes(t.highway)){const w=parseFloat(t.width)||(t.highway==="cycleway"?2.2:t.highway==="service"?2.8:1.35);for(let i=1;i<pts.length;i++)strip(paths,pts[i-1],pts[i],w);}
       if(t.barrier==="hedge"||t.barrier==="fence"||t.barrier==="wall"){
-        for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<1||len>100)continue;const count=Math.ceil(len/(t.barrier==="hedge"?1.8:2.5)),angle=Math.atan2(dx,dz);
+        for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<1||len>100)continue;const count=Math.ceil(len/(t.barrier==="hedge"?1.8:2.5)),angle=Math.atan2(-dz,dx);
           for(let n=0;n<count;n++){const q=(n+0.5)/count,x=a.x+dx*q,z=a.z+dz*q,y=world.heightAt(x,z),hedge=t.barrier==="hedge";
-            const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y+(hedge?0.65:0.7),z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle),new THREE.Vector3(hedge?1.9:2.5,hedge?1.3:1.4,hedge?0.75:0.09));
+            const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y+(hedge?0.65:0.7),z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle),new THREE.Vector3(len/count,hedge?1.3:0.85,hedge?0.75:0.13));
             (hedge?hedges:fences).push(m);
           }
         }
@@ -737,18 +760,22 @@ function buildScene(features, roads, vegetation, water, streams, trees, sports, 
   const group = new THREE.Group(), byMaterial = new Map();
   for (const feature of features) {
     const result = makeBuildingGeometry(feature, world);
-    if (!byMaterial.has(result.materialKey)) byMaterial.set(result.materialKey, { geometries: [], materials: result.materials });
+    if (!byMaterial.has(result.materialKey)) byMaterial.set(result.materialKey, { geometries: [], roofGeometries: [], materials: result.materials });
     byMaterial.get(result.materialKey).geometries.push(...result.geometries);
+    byMaterial.get(result.materialKey).roofGeometries.push(...result.roofGeometries);
   }
-  for (const { geometries, materials } of byMaterial.values()) {
-    const geometry = mergeGeometries(geometries, true);
-    if (!geometry) continue;
+  for (const { geometries, roofGeometries, materials } of byMaterial.values()) {
     const renderMaterials = getBuildingMaterials(materials.wall, materials.roof);
-    const mesh = new THREE.Mesh(geometry, renderMaterials);
-    mesh.frustumCulled = false;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
+    const geometry = mergeGeometries(geometries, true);
+    if (geometry) {
+      const mesh = new THREE.Mesh(geometry, renderMaterials[1]);
+      mesh.frustumCulled = false;mesh.castShadow = true;mesh.receiveShadow = true;group.add(mesh);
+    }
+    const roofGeometry = mergeGeometries(roofGeometries);
+    if (roofGeometry) {
+      const roof = new THREE.Mesh(roofGeometry, renderMaterials[0]);
+      roof.frustumCulled = false;roof.castShadow = true;roof.receiveShadow = true;group.add(roof);
+    }
   }
   addWindowInstances(group, features, world);
   addTreeInstances(group, trees, world);

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSurfaceTexture } from "./materials.js?build=0015";
+import { getSurfaceTexture } from "./materials.js?build=0016";
 
 const groundTexture = getSurfaceTexture("grass");
 groundTexture.repeat.set(24, 24);

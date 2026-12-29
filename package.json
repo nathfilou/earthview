@@ -1,7 +1,7 @@
 {
   "name": "earthview",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,10 +10,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "three": "^0.180.0"
+    "maplibre-gl": "^5.6.2"
   },
   "devDependencies": {
-    "@types/three": "^0.180.0",
+    "@types/geojson": "^7946.0.16",
     "typescript": "~5.9.3",
     "vite": "^7.1.7"
   }

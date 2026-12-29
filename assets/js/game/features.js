@@ -211,7 +211,7 @@ function makeBuildingGeometry(feature, world) {
 }
 
 function collectWindowMatrices(features, world) {
-  const jambs = [], lintels = [], sills = [], glass = [];
+  const jambs = [], lintels = [], sills = [], glass = [], backs = [], mullions = [];
   const unit = new THREE.Vector3(1, 0, 0);
   for (const feature of features) {
     const properties = feature.properties || {};
@@ -243,10 +243,10 @@ function collectWindowMatrices(features, world) {
             const distance=spacing*n;
             const centerPos=new THREE.Vector3(a.x+tangent.x*distance,y,a.z+tangent.z*distance).addScaledVector(normal,0.085);
             const matrix=(offset,scale)=>new THREE.Matrix4().compose(centerPos.clone().add(offset),rotation,scale);
-            const sideOffset=0.56, barDepth=0.13;
+            const sideOffset=0.56, barDepth=0.13;\n            backs.push(matrix(new THREE.Vector3(0,0,-0.035),new THREE.Vector3(1.18,1.34,0.07)));
             jambs.push(matrix(new THREE.Vector3(-sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
             jambs.push(matrix(new THREE.Vector3(sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
-            lintels.push(matrix(new THREE.Vector3(0,0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));
+            lintels.push(matrix(new THREE.Vector3(0,0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));\n            lintels.push(matrix(new THREE.Vector3(0,-0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));\n            mullions.push(matrix(new THREE.Vector3(0,0,0.065),new THREE.Vector3(0.055,1.18,0.07)));\n            mullions.push(matrix(new THREE.Vector3(0,0,0.065),new THREE.Vector3(1.02,0.055,0.07)));
             sills.push(matrix(new THREE.Vector3(0,-0.66,-0.035),new THREE.Vector3(1.32,0.11,0.23)));
             glass.push(matrix(new THREE.Vector3(0,0,0.025),new THREE.Vector3(1.02,1.18,0.035)));
           }
@@ -254,7 +254,7 @@ function collectWindowMatrices(features, world) {
       }
     }
   }
-  return {jambs,lintels,sills,glass};
+  return {jambs,lintels,sills,glass,backs,mullions};
 }
 
 function addWindowInstances(group, features, world) {
@@ -267,9 +267,9 @@ function addWindowInstances(group, features, world) {
     mesh.instanceMatrix.needsUpdate=true;
     mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
   };
-  make(data.jambs,new THREE.MeshStandardMaterial({color:0xe1ded2,roughness:0.72,metalness:0.04}));
+  make(data.backs,new THREE.MeshStandardMaterial({color:0x202c32,roughness:0.8}));\n  make(data.jambs,new THREE.MeshStandardMaterial({color:0xe1ded2,roughness:0.72,metalness:0.04}));
   make(data.lintels,new THREE.MeshStandardMaterial({color:0xe1ded2,roughness:0.72,metalness:0.04}));
-  make(data.sills,new THREE.MeshStandardMaterial({color:0x9b9a91,roughness:0.9}));
+  make(data.sills,new THREE.MeshStandardMaterial({color:0x9b9a91,roughness:0.9}));\n  make(data.mullions,new THREE.MeshStandardMaterial({color:0x343b3c,roughness:0.48,metalness:0.28}));
   make(data.glass,new THREE.MeshPhysicalMaterial({
     color:0x6d8993,roughness:0.16,metalness:0.18,transmission:0.08,
     transparent:true,opacity:0.9,emissive:0x15232a,emissiveIntensity:0.08
@@ -280,7 +280,7 @@ function addTreeInstances(group, treeFeatures, world) {
   const points = treeFeatures.filter(feature => feature.geometry?.type === "Point" && feature.geometry.coordinates?.length >= 2).slice(0, 650);
   if (!points.length) return;
   const trunkGeometry = new THREE.CylinderGeometry(0.13, 0.2, 2.4, 6);
-  const crownGeometry = new THREE.ConeGeometry(1.65, 4.4, 7);
+  const crownGeometry = new THREE.IcosahedronGeometry(1, 2);
   const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x59402b, roughness: 1 });
   const crownMaterial = new THREE.MeshStandardMaterial({ color: 0x41633b, roughness: 1 });
   const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, points.length);
@@ -294,7 +294,7 @@ function addTreeInstances(group, treeFeatures, world) {
     dummy.scale.setScalar(scale);
     dummy.updateMatrix();
     trunks.setMatrixAt(index, dummy.matrix);
-    dummy.position.y = base + 4.0 * scale;
+    dummy.position.y = base + 4.0 * scale;\n    dummy.scale.set(1.9*scale,2.4*scale,1.9*scale);
     dummy.rotation.y = (index * 2.399) % (Math.PI * 2);
     dummy.updateMatrix();
     crowns.setMatrixAt(index, dummy.matrix);
@@ -592,7 +592,7 @@ function makeWaterLineGeometry(feature, world) {
 function makeRoadGeometry(feature, world) {
   const width = roadWidth(feature.properties || {});
   const road = { positions: [], uvs: [], indices: [] };
-  const sidewalks = { positions: [], uvs: [], indices: [] };
+  const sidewalks = { positions: [], uvs: [], indices: [] };\n  const curbs = { positions: [], uvs: [], indices: [] };
   const markings = { positions: [], uvs: [], indices: [] };
   const pushQuad = (target, a, b, c, d, length) => {
     const start = target.positions.length / 3;
@@ -656,7 +656,7 @@ function makeRoadGeometry(feature, world) {
     geometry.computeVertexNormals();
     return geometry;
   };
-  return { surface: toGeometry(road), sidewalks: toGeometry(sidewalks), markings: toGeometry(markings) };
+  return { surface: toGeometry(road), sidewalks: toGeometry(sidewalks), curbs: toGeometry(curbs), markings: toGeometry(markings) };
 }
 
 function mergeGeometries(geometries, rebuildBuildingUVs = false) {
@@ -840,7 +840,7 @@ function buildScene(features, roads, vegetation, water, streams, trees, sports, 
     road.receiveShadow = true;
     group.add(road);
   }
-  const sidewalkGeometry = mergeGeometries(roadParts.map(part => part?.sidewalks).filter(Boolean));
+  const curbGeometry = mergeGeometries(roadParts.map(part => part?.curbs).filter(Boolean));\n  if(curbGeometry){const curbs=new THREE.Mesh(curbGeometry,new THREE.MeshStandardMaterial({color:0xc2bfb5,roughness:.92,side:THREE.DoubleSide}));curbs.frustumCulled=false;curbs.receiveShadow=true;group.add(curbs);}\n  const sidewalkGeometry = mergeGeometries(roadParts.map(part => part?.sidewalks).filter(Boolean));
   if (sidewalkGeometry) {
     const sidewalks = new THREE.Mesh(sidewalkGeometry, new THREE.MeshStandardMaterial({
       color: 0xaaa79f, roughness: 0.96, metalness: 0, side: THREE.DoubleSide

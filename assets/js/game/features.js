@@ -235,11 +235,12 @@ function disposeGroup(group) {
 export function createRealFeatures(scene, world) {
   statusNode = document.getElementById("city-status");
   let lastX = Infinity, lastZ = Infinity;
+  let retryAfter = 0;
 
   async function update(position, force = false) {
-    if (world.baseAltitude === null || !world.isAreaReady(position.x, position.z, RADIUS)) return;
+    if (world.baseAltitude === null || !world.isAreaReady(position.x, position.z)) return;
+    if (Date.now() < retryAfter) return;
     if (!force && Math.hypot(position.x - lastX, position.z - lastZ) < REFRESH_DISTANCE) return;
-    lastX = position.x; lastZ = position.z;
     const centerLat = ANCHOR.lat + position.z / 111320;
     const centerLon = ANCHOR.lon + position.x / (111320 * Math.cos(ANCHOR.lat * Math.PI / 180));
     const dLat = RADIUS / 111320;
@@ -263,12 +264,16 @@ export function createRealFeatures(scene, world) {
       const previous = root;
       root = next;
       if (previous) { scene.remove(previous); disposeGroup(previous); }
+      lastX = position.x; lastZ = position.z;
+      retryAfter = 0;
       if (statusNode) statusNode.textContent =
-        "IGN RGE ALTI · " + buildings.length + " bâtiments · " + roads.length + " tronçons routiers";
+        "BD TOPO IGN · " + buildings.length + " bâtiments · " + roads.length + " tronçons routiers";
     } catch (error) {
       if (error.name === "AbortError") return;
+      retryAfter = Date.now() + 5000;
+      activeKey = "";
       console.warn("EarthView BD TOPO", error);
-      if (statusNode) statusNode.textContent = "Données urbaines IGN indisponibles · " + error.message;
+      if (statusNode) statusNode.textContent = "Échec BD TOPO IGN · nouvel essai dans 5 s · " + error.message;
     }
   }
 

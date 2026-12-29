@@ -53,7 +53,7 @@ function updateEnvironment() {
   const declination=23.44*Math.PI/180*Math.sin(2*Math.PI*(284+dayOfYear)/365.2422),latitude=50.53071*Math.PI/180,hourAngle=(hour-12)*Math.PI/12;
   const east=-Math.cos(declination)*Math.sin(hourAngle),north=Math.sin(latitude)*Math.cos(declination)*Math.cos(hourAngle)-Math.cos(latitude)*Math.sin(declination),up=Math.sin(latitude)*Math.sin(declination)+Math.cos(latitude)*Math.cos(declination)*Math.cos(hourAngle);
   const sunVector=new THREE.Vector3(east,up,north).normalize();sunDisc.position.copy(sunVector).multiplyScalar(720);world.sun.position.copy(sunVector).multiplyScalar(180);
-  const daylight=THREE.MathUtils.clamp((up+0.12)/0.82,0,1);world.sun.intensity=0.08+daylight*2.15;world.ambient.intensity=0.24+daylight*.78;
+  const daylight=THREE.MathUtils.clamp((up+0.12)/0.82,0,1),cloudCover=weather.current.clouds||0;cloudDome.material.opacity=.12+cloudCover/100*.78;world.sun.intensity=(0.08+daylight*2.15)*(1-cloudCover/100*.42);world.ambient.intensity=0.24+daylight*.78;
   const moonVector=sunVector.clone().multiplyScalar(-1);moonDisc.position.copy(moonVector).multiplyScalar(690);
   const phase=((now.getTime()/86400000-10957.5)/29.530588%1+1)%1;moonDisc.visible=moonVector.y>-.04;moonDisc.scale.setScalar(phase<.08||phase>.92?.35:phase<.22||phase>.78?.72:1);
   moonLight.position.copy(moonVector).multiplyScalar(160);moonLight.intensity=moonDisc.visible ? 0.015+0.055*(1-Math.abs(phase-.5)*2) : 0;

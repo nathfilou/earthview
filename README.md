@@ -58,6 +58,10 @@ Le catalogue détaillé des sources France / Europe / monde, météo, environnem
 Attention : ces documents recensent des sources candidates. La majorité n'est pas encore téléchargée ni intégrée au prototype. Chaque jeu devra être vérifié pour sa licence, sa couverture, sa date, sa résolution et ses conditions de redistribution avant utilisation.
 
 
+## Secteur pilote
+
+Le premier secteur détaillé est le **Pas-de-Calais (62)**. Sa configuration et le plan d'acquisition progressif sont dans [config/pilot-area.json](config/pilot-area.json) et [docs/pilot-62.md](docs/pilot-62.md). Aucun téléchargement départemental massif n'est lancé : les tailles et licences doivent être contrôlées avant chaque lot.
+
 ## Limite de stockage
 
 Le serveur de développement dispose de 20 Go, mais EarthView est plafonné à **15 Go maximum**, afin de préserver au moins 5 Go pour le système et les autres projets. Les gros jeux de données ne sont pas versionnés dans Git. Le projet privilégie les services distants autorisés, les requêtes partielles HTTP Range (COG / PMTiles), les extractions régionales et un cache plafonné.

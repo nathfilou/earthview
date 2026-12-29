@@ -1,23 +1,42 @@
 # Architecture
 
-## Current prototype
+## Application actuelle
 
-The browser client currently owns a minimal Three.js scene. The globe is a visual placeholder and must not be mistaken for real geographic coverage.
+- Vite + TypeScript.
+- MapLibre GL JS pour globe, carte vectorielle, terrain, navigation et rendu des bâtiments.
+- OpenFreeMap Liberty pour les tuiles vectorielles OSM.
+- Photon pour le géocodage.
+- Les services distants ne sont pas répliqués localement et leur disponibilité n'est pas garantie.
 
-## Planned modules
+## Architecture cible
 
-- `data-catalog/`: dataset registry, source URLs, licences, attribution, coverage and timestamps.
-- `ingestion/`: reproducible import and validation jobs.
-- `geo-store/`: PostGIS schemas and spatial indexes.
-- `tiling/`: geographic tile/chunk addressing and level-of-detail selection.
-- `world-streaming/`: client-side loading, caching and eviction.
-- `rendering/`: terrain, buildings, roads, materials and vegetation.
-- `interiors/`: optional building interior generation from valid footprints and constraints.
+```text
+Sources ouvertes / sous licence
+  ├─ OSM PBF / Overpass (extractions limitées)
+  ├─ IGN BD TOPO / BD ORTHO / RGE ALTI / LiDAR HD
+  ├─ BDNB
+  └─ Images de rue autorisées
+          ↓
+Ingestion reproductible + manifeste de licence
+          ↓
+Validation CRS / géométrie / attributs / déduplication
+          ↓
+PostGIS + stockage objet des rasters et nuages
+          ↓
+Tuiles vectorielles + terrain multi-LOD + cache
+          ↓
+Client MapLibre / Three.js et streaming par zone
+```
 
-## Data integrity rules
+## Principes
 
-Every dataset must record its source, licence, attribution requirements, geographic coverage, resolution, capture/update date and processing version. Conflicting sources must retain provenance and confidence; do not silently overwrite one source with another.
+- EPSG:4326 pour l'échange, projection métrique adaptée (ex. Lambert-93) pour les traitements français ; stocker explicitement le CRS.
+- Tuiles et identifiants stables, chargement par viewport, LOD et cache.
+- Les données réelles priment ; ne jamais présenter une génération procédurale comme une donnée observée.
+- Séparer données brutes, données transformées et rendus.
+- Ne pas inventer d'intérieur réel. Les intérieurs procéduraux doivent être signalés comme tels.
+- Garder le client indépendant du fournisseur de tuiles grâce à une configuration de sources.
 
-## France-first, global-ready
+## Optimisations prévues
 
-Use standard geographic coordinates and a global tile scheme from the beginning. France is the initial data coverage, not a hard-coded world boundary.
+Vector tiles, simplification topologique par zoom, instancing pour objets répétitifs, chargement différé, workers pour traitements lourds, compression, cache HTTP/CDN, budgets mémoire et limitation du nombre de sources actives.

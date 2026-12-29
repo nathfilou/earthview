@@ -30,6 +30,15 @@ function wfsUrl(typeName, bbox, count) {
   return WFS + "?" + params.toString();
 }
 
+async function fetchLayerOptional(typeName, bbox, count, signal) {
+  try { return await fetchLayer(typeName, bbox, count, signal); }
+  catch (error) {
+    if (error.name === "AbortError") throw error;
+    console.warn("EarthView couche facultative indisponible :", typeName, error);
+    return [];
+  }
+}
+
 async function fetchLayer(typeName, bbox, count, signal) {
   const response = await fetch(wfsUrl(typeName, bbox, count), {
     signal, headers: { Accept: "application/geo+json, application/json" }
@@ -301,32 +310,72 @@ function makeWaterLineGeometry(feature, world) {
 
 function makeRoadGeometry(feature, world) {
   const width = roadWidth(feature.properties || {});
-  const positions = [], uvs = [], indices = [];
+  const road = { positions: [], uvs: [], indices: [] };
+  const sidewalks = { positions: [], uvs: [], indices: [] };
+  const markings = { positions: [], uvs: [], indices: [] };
+  const pushQuad = (target, a, b, c, d, length) => {
+    const start = target.positions.length / 3;
+    target.positions.push(...a, ...b, ...c, ...d);
+    target.uvs.push(0,0,0,1,length/6,0,length/6,1);
+    target.indices.push(start,start+2,start+1,start+2,start+3,start+1);
+  };
   for (const line of linesOf(feature.geometry)) {
     for (let i = 1; i < line.length; i++) {
       const a = toLocal(line[i - 1]), b = toLocal(line[i]);
       const dx = b.x - a.x, dz = b.z - a.z;
       const length = Math.hypot(dx, dz);
       if (length < 0.5 || length > 500) continue;
-      const nx = -dz / length * width / 2, nz = dx / length * width / 2;
-      const start = positions.length / 3;
-      positions.push(
-        a.x + nx, world.heightAt(a.x, a.z) + 0.12, a.z + nz,
-        a.x - nx, world.heightAt(a.x, a.z) + 0.12, a.z - nz,
-        b.x + nx, world.heightAt(b.x, b.z) + 0.12, b.z + nz,
-        b.x - nx, world.heightAt(b.x, b.z) + 0.12, b.z - nz
-      );
-      uvs.push(0, 0, 0, 1, length / 6, 0, length / 6, 1);
-      indices.push(start, start + 2, start + 1, start + 2, start + 3, start + 1);
+      const nx = -dz / length, nz = dx / length;
+      const ya = world.heightAt(a.x, a.z), yb = world.heightAt(b.x, b.z);
+      const half = width / 2;
+      pushQuad(road,
+        [a.x+nx*half,ya+0.14,a.z+nz*half],
+        [a.x-nx*half,ya+0.14,a.z-nz*half],
+        [b.x+nx*half,yb+0.14,b.z+nz*half],
+        [b.x-nx*half,yb+0.14,b.z-nz*half], length);
+      if (width >= 3.2) {
+        for (const side of [-1, 1]) {
+          const inner = half + 0.08, outer = half + (width < 5 ? 1.0 : 1.65);
+          pushQuad(sidewalks,
+            [a.x+nx*inner*side,ya+0.18,a.z+nz*inner*side],
+            [a.x+nx*outer*side,ya+0.18,a.z+nz*outer*side],
+            [b.x+nx*inner*side,yb+0.18,b.z+nz*inner*side],
+            [b.x+nx*outer*side,yb+0.18,b.z+nz*outer*side], length);
+        }
+      }
+      if (width >= 5.2) {
+        const dashLength = Math.min(4.0, length * 0.42);
+        const dashCount = Math.max(1, Math.floor(length / 9));
+        for (let dash = 0; dash < dashCount; dash++) {
+          const t = (dash + 0.5) / dashCount;
+          const cx = a.x + dx * t, cz = a.z + dz * t;
+          const cy = ya + (yb - ya) * t + 0.19;
+          const halfDash = Math.min(dashLength, length / dashCount * 0.55) / 2;
+          const px = dx / length * halfDash, pz = dz / length * halfDash;
+          const markHalf = 0.075;
+          const markStart = markings.positions.length / 3;
+          markings.positions.push(
+            cx-px+nx*markHalf,cy,cz-pz+nz*markHalf,
+            cx-px-nx*markHalf,cy,cz-pz-nz*markHalf,
+            cx+px+nx*markHalf,cy,cz+pz+nz*markHalf,
+            cx+px-nx*markHalf,cy,cz+pz-nz*markHalf
+          );
+          markings.uvs.push(0,0,0,1,1,0,1,1);
+          markings.indices.push(markStart,markStart+2,markStart+1,markStart+2,markStart+3,markStart+1);
+        }
+      }
     }
   }
-  if (!positions.length) return null;
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
+  const toGeometry = data => {
+    if (!data.positions.length) return null;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(data.positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(data.uvs, 2));
+    geometry.setIndex(data.indices);
+    geometry.computeVertexNormals();
+    return geometry;
+  };
+  return { surface: toGeometry(road), sidewalks: toGeometry(sidewalks), markings: toGeometry(markings) };
 }
 
 function mergeGeometries(geometries, rebuildBuildingUVs = false) {
@@ -429,12 +478,30 @@ function buildScene(features, roads, vegetation, water, streams, trees, world) {
     group.add(waterMesh);
   }
 
-  const roadGeometry = mergeGeometries(roads.map(f => makeRoadGeometry(f, world)).filter(Boolean));
+  const roadParts = roads.map(feature => makeRoadGeometry(feature, world));
+  const roadGeometry = mergeGeometries(roadParts.map(part => part?.surface).filter(Boolean));
   if (roadGeometry) {
     const road = new THREE.Mesh(roadGeometry, getRoadMaterial());
     road.frustumCulled = false;
     road.receiveShadow = true;
     group.add(road);
+  }
+  const sidewalkGeometry = mergeGeometries(roadParts.map(part => part?.sidewalks).filter(Boolean));
+  if (sidewalkGeometry) {
+    const sidewalks = new THREE.Mesh(sidewalkGeometry, new THREE.MeshStandardMaterial({
+      color: 0xaaa79f, roughness: 0.96, metalness: 0
+    }));
+    sidewalks.frustumCulled = false;
+    sidewalks.receiveShadow = true;
+    group.add(sidewalks);
+  }
+  const markingGeometry = mergeGeometries(roadParts.map(part => part?.markings).filter(Boolean));
+  if (markingGeometry) {
+    const markings = new THREE.Mesh(markingGeometry, new THREE.MeshBasicMaterial({
+      color: 0xe7e2d2, side: THREE.DoubleSide, toneMapped: false
+    }));
+    markings.frustumCulled = false;
+    group.add(markings);
   }
   return group;
 }
@@ -478,7 +545,7 @@ export function createRealFeatures(scene, world) {
         fetchLayer("BDTOPO_V3:zone_de_vegetation", bbox, MAX_VEGETATION, signal),
         fetchLayer("BDTOPO_V3:surface_hydrographique", bbox, MAX_WATER, signal),
         fetchLayer("BDTOPO_V3:troncon_hydrographique", bbox, 500, signal),
-        fetchLayer("BDTOPO_V3:arbre_isole", bbox, 650, signal)
+        fetchLayerOptional("BDTOPO_V3:arbre_isole", bbox, 650, signal)
       ]);
       if (signal.aborted || key !== activeKey) return;
       const next = buildScene(buildings, roads, vegetation, water, streams, trees, world);

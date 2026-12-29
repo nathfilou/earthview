@@ -390,7 +390,7 @@ function addOsmGeoObjects(group,elements,world) {
       const box=(h,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+h,p.z),new THREE.Quaternion(),new THREE.Vector3(sx,sy,sz));
       if(t.highway==="street_lamp"){lamps.push(box(2.4,.055,4.8,.055));lampHeads.push(box(4.78,.42,.12,.18));}
       if(t.highway==="bus_stop"||t.public_transport==="platform"||t.railway==="station"||t.railway==="halt"){busPoles.push(box(.95,.045,1.9,.045));busSigns.push(box(1.92,.34,.52,.09));}
-      if(t.amenity==="bench"){benches.push(box(.48,1.55,.12,.48));benchBacks.push(box(.91,1.55,.54,.07));benchLegs.push(box(.22,.07,.44,.07),box(.22,.07,.44,.07));}
+      if(t.amenity==="bench"){benches.push(box(.48,1.55,.12,.48));benchBacks.push(box(.91,1.55,.54,.07));for(const ox of [-.58,.58])for(const oz of [-.15,.15])benchLegs.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+ox,y+.22,p.z+oz),new THREE.Quaternion(),new THREE.Vector3(.07,.44,.07)));}
       if(t.amenity==="fire_hydrant")hydrants.push(box(.32,.24,.64,.24));
       if(t.amenity==="waste_basket")bins.push(box(.55,.35,.8,.35));
       if(t.amenity==="post_box")postBoxes.push(box(.8,.45,1.25,.4));

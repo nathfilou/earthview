@@ -22,15 +22,15 @@ EarthView ne doit jamais télécharger le monde complet, le planet OSM, l'ensemb
 
 | Poste | Budget maximal |
 |---|---:|
-| Données brutes de la zone pilote | 2,0 Go |
-| Données normalisées / vectorielles | 3,0 Go |
-| Terrain et élévation | 2,0 Go |
-| Textures / orthophotos locales | 2,0 Go |
-| Tuiles et maillages générés | 2,0 Go |
-| Cache local | 1,0 Go |
-| Temporaires / espace de traitement | 1,0 Go |
-| Base de données, index et métadonnées | 1,0 Go |
-| Marge interne non allouée | 1,0 Go |
+| Données brutes de la zone pilote | 1,5 Go |
+| Données normalisées / vectorielles | 2,5 Go |
+| Terrain et élévation | 1,5 Go |
+| Textures / orthophotos locales | 1,5 Go |
+| Tuiles et maillages générés | 1,5 Go |
+| Cache local | 0,75 Go |
+| Temporaires / espace de traitement | 0,75 Go |
+| Base de données, index et métadonnées | 0,75 Go |
+| Marge interne non allouée | 0,75 Go |
 | **Total EarthView** | **15,0 Go** |
 | **Réserve hors EarthView** | **au moins 5,0 Go** |
 

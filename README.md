@@ -12,7 +12,7 @@ Explorateur 3D de la Terre construit à partir de données géographiques réell
 - Fonds OpenFreeMap/OSM, Plan IGN v2 et BD ORTHO.
 - Parcellaire cadastral IGN et couche des pentes IGN en WMTS.
 - Limite officielle du Pas-de-Calais via l'API administrative.
-- BD TOPO en direct via WFS 2.0 : bâtiments extrudés selon leur hauteur, routes, cours d'eau et zones de végétation.
+- BD TOPO en direct via WFS 2.0 : bâtiments extrudés selon leur hauteur, routes, cours d'eau, plans d'eau et zones de végétation.
 - Requêtes BD TOPO limitées à l'emprise visible, après temporisation, à partir du zoom 12 ; maximum 1 800 objets par classe et requête.
 - RGE ALTI via l'API d'altimétrie pour afficher l'altitude au centre de la caméra.
 - Relief 3D actuel basé sur les tuiles de démonstration MapLibre ; le MNT RGE ALTI complet n'est pas encore le terrain du moteur.

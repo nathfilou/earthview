@@ -56,7 +56,7 @@ async function fetchOsm(bbox, signal) {
   const box = [south, west, north, east].join(",");
   const query = "[out:json][timeout:18];(" +
     'way["landuse"](' + box + ');' +
-    'way["amenity"~"^(parking|school|hospital|university|kindergarten|place_of_worship)$"](' + box + ');' +
+    'way["amenity"~"^(parking|school|hospital|university|kindergarten|place_of_worship|library|community_centre|fire_station|police)$"](' + box + ');' +
     'way["natural"~"^(wood|scrub|water|wetland|heath)$"](' + box + ');' +
     'way["leisure"~"^(park|garden|golf_course|pitch|cemetery|playground)$"](' + box + ');' +
     'way["waterway"](' + box + ');' +
@@ -68,7 +68,9 @@ async function fetchOsm(bbox, signal) {
     'node["entrance"](' + box + ');' +
     'node["highway"~"^(bus_stop|street_lamp|crossing|traffic_signals)$"](' + box + ');' +
     'node["railway"~"^(station|halt|tram_stop)$"](' + box + ');' +
-    'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking)$"](' + box + ');' +
+    'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking|drinking_water|shelter)$"](' + box + ');' +
+    'node["barrier"~"^(bollard|gate|lift_gate)$"](' + box + ');' +
+    'node["man_made"~"^(utility_pole|mast|street_cabinet)$"](' + box + ');' +
     'node["public_transport"="platform"](' + box + ');' +
     ");out center geom;";
   const timeout = new AbortController();
@@ -361,7 +363,7 @@ function makeAreaGeometry(feature, world, offset = 0.16) {
 }
 
 function addOsmGeoObjects(group,elements,world) {
-  const paths={p:[],i:[]},water={p:[],i:[]},hedges=[],fences=[],lamps=[],lampHeads=[],benches=[],benchBacks=[],busSigns=[],trees=[],hydrants=[],bins=[],postBoxes=[],fountains=[],bikeRacks=[],signals=[];
+  const paths={p:[],i:[]},water={p:[],i:[]},hedges=[],fences=[],lamps=[],lampHeads=[],benches=[],benchBacks=[],benchLegs=[],busPoles=[],busSigns=[],trees=[],hydrants=[],bins=[],postBoxes=[],fountains=[],bikeRacks=[],signals=[];
   const strip=(target,a,b,width)=>{
     const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<0.5||len>250)return;
     const nx=-dz/len*width/2,nz=dx/len*width/2,ya=world.heightAt(a.x,a.z)+0.2,yb=world.heightAt(b.x,b.z)+0.2,s=target.p.length/3;
@@ -375,7 +377,7 @@ function addOsmGeoObjects(group,elements,world) {
       if(t.waterway){const w=parseFloat(t.width)||(["river","canal"].includes(t.waterway)?5:t.waterway==="stream"?1.5:0.8);for(let i=1;i<pts.length;i++)strip(water,pts[i-1],pts[i],Math.min(18,w));}
       if(t.highway&&["footway","path","cycleway","pedestrian","steps","track","service"].includes(t.highway)){const w=parseFloat(t.width)||(t.highway==="cycleway"?2.2:t.highway==="service"?2.8:1.35);for(let i=1;i<pts.length;i++)strip(paths,pts[i-1],pts[i],w);}
       if(t.barrier==="hedge"||t.barrier==="fence"||t.barrier==="wall"){
-        for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<1||len>100)continue;const count=Math.ceil(len/(t.barrier==="hedge"?1.8:2.5)),angle=Math.atan2(-dz,dx);
+        for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<1||len>100)continue;const count=Math.ceil(len/(t.barrier==="hedge"?1.8:5)),angle=Math.atan2(-dz,dx);
           for(let n=0;n<count;n++){const q=(n+0.5)/count,x=a.x+dx*q,z=a.z+dz*q,y=world.heightAt(x,z),hedge=t.barrier==="hedge";
             const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y+(hedge?0.65:0.7),z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle),new THREE.Vector3(len/count,hedge?1.3:0.85,hedge?0.75:0.13));
             (hedge?hedges:fences).push(m);
@@ -386,9 +388,9 @@ function addOsmGeoObjects(group,elements,world) {
     if(e.type==="node"){
       const p=toLocal([e.lon,e.lat]),y=world.heightAt(p.x,p.z);
       const box=(h,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+h,p.z),new THREE.Quaternion(),new THREE.Vector3(sx,sy,sz));
-      if(t.highway==="street_lamp"){lamps.push(box(2.4,.07,4.8,.07));lampHeads.push(box(4.85,.38,.13,.2));}
-      if(t.highway==="bus_stop"||t.public_transport==="platform"||t.railway==="station"||t.railway==="halt")busSigns.push(box(1.9,.38,.45,.08));
-      if(t.amenity==="bench"){benches.push(box(.48,1.55,.12,.48));benchBacks.push(box(.92,1.55,.65,.12));}
+      if(t.highway==="street_lamp"){lamps.push(box(2.4,.055,4.8,.055));lampHeads.push(box(4.78,.42,.12,.18));}
+      if(t.highway==="bus_stop"||t.public_transport==="platform"||t.railway==="station"||t.railway==="halt"){busPoles.push(box(.95,.045,1.9,.045));busSigns.push(box(1.92,.34,.52,.09));}
+      if(t.amenity==="bench"){benches.push(box(.48,1.55,.12,.48));benchBacks.push(box(.91,1.55,.54,.07));benchLegs.push(box(.22,.07,.44,.07),box(.22,.07,.44,.07));}
       if(t.amenity==="fire_hydrant")hydrants.push(box(.32,.24,.64,.24));
       if(t.amenity==="waste_basket")bins.push(box(.55,.35,.8,.35));
       if(t.amenity==="post_box")postBoxes.push(box(.8,.45,1.25,.4));
@@ -401,7 +403,7 @@ function addOsmGeoObjects(group,elements,world) {
   const surface=(data,color,roughness=1)=>{if(!data.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(data.p,3));g.setIndex(data.i);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness,side:THREE.DoubleSide}));m.frustumCulled=false;m.receiveShadow=true;group.add(m);};
   const instances=(matrices,color)=>{if(!matrices.length)return;const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color,roughness:.88}),matrices.length);matrices.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;m.castShadow=true;group.add(m);};
   surface(paths,0xaaa79c);surface(water,0x427f98,.22);
-  instances(hedges,0x365a34);instances(fences,0x77766c);instances(lamps,0x4c5556);instances(lampHeads,0xd1cdb8);instances(busSigns,0x477b9a);instances(benches,0x72583d);instances(benchBacks,0x72583d);instances(hydrants,0xb64c3c);instances(bins,0x626765);instances(postBoxes,0xb34b3f);instances(fountains,0x5e8791);instances(bikeRacks,0x555d5e);instances(signals,0x444b4c);
+  instances(hedges,0x365a34);instances(fences,0x77766c);instances(lamps,0x4c5556);instances(lampHeads,0xd1cdb8);instances(busPoles,0x777d80);instances(busSigns,0x477b9a);instances(benches,0x72583d);instances(benchBacks,0x72583d);instances(benchLegs,0x59432e);instances(hydrants,0xb64c3c);instances(bins,0x626765);instances(postBoxes,0xb34b3f);instances(fountains,0x5e8791);instances(bikeRacks,0x555d5e);instances(signals,0x444b4c);
   if(trees.length){const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.2,1,6),new THREE.MeshStandardMaterial({color:0x59432e}),trees.length),crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x42633d,roughness:1}),trees.length);
     trees.forEach((v,i)=>{const base=world.heightAt(v.x,v.z);trunk.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.42,v.z),new THREE.Quaternion(),new THREE.Vector3(1,v.h*.84,1)));crown.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.78,v.z),new THREE.Quaternion(),new THREE.Vector3(v.r,v.h*.42,v.r)));});
     trunk.instanceMatrix.needsUpdate=true;crown.instanceMatrix.needsUpdate=true;trunk.castShadow=true;crown.castShadow=true;group.add(trunk,crown);

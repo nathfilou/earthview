@@ -49,6 +49,46 @@ async function fetchLayer(typeName, bbox, count, signal) {
   return data.features;
 }
 
+// Données OSM réelles : noms de lieux, occupation du sol et voies ferrées.
+// Requête directe depuis le navigateur : aucun transfert lourd ne passe par le VPS.
+async function fetchOsm(bbox, signal) {
+  const [west, south, east, north] = bbox;
+  const box = [south, west, north, east].join(",");
+  const query = "[out:json][timeout:18];(" +
+    'way["landuse"](' + box + ');' +
+    'way["natural"~"^(wood|scrub|water|wetland|heath)$"](' + box + ');' +
+    'way["leisure"~"^(park|garden|golf_course|pitch|cemetery)$"](' + box + ');' +
+    'way["railway"~"^(rail|tram|subway|light_rail)$"](' + box + ');' +
+    'node["name"]["amenity"](' + box + ');' +
+    'node["name"]["shop"](' + box + ');' +
+    'node["name"]["tourism"](' + box + ');' +
+    'node["name"]["historic"](' + box + ');' +
+    'node["name"]["leisure"](' + box + ');' +
+    ");out center geom;";
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), 18000);
+  const abortParent = () => timeout.abort();
+  signal.addEventListener("abort", abortParent, { once: true });
+  try {
+    const response = await fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+      body: "data=" + encodeURIComponent(query),
+      signal: timeout.signal
+    });
+    if (!response.ok) throw new Error("Overpass HTTP " + response.status);
+    const data = await response.json();
+    return Array.isArray(data.elements) ? data.elements : [];
+  } catch (error) {
+    if (signal.aborted) throw error;
+    console.warn("EarthView OSM facultatif indisponible :", error);
+    return [];
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abortParent);
+  }
+}
+
 function polygonsOf(geometry) {
   if (!geometry) return [];
   if (geometry.type === "Polygon") return [geometry.coordinates];
@@ -279,6 +319,141 @@ function makeAreaGeometry(feature, world, offset = 0.16) {
   return geometries;
 }
 
+function makeOsmLandcover(group, elements, world) {
+  const buckets = new Map();
+  for (const element of elements) {
+    if (element.type !== "way" || !Array.isArray(element.geometry) || element.geometry.length < 4) continue;
+    const tags = element.tags || {};
+    const landuse = String(tags.landuse || "").toLowerCase();
+    const natural = String(tags.natural || "").toLowerCase();
+    const leisure = String(tags.leisure || "").toLowerCase();
+    let color = null;
+    if (["forest", "wood"].includes(landuse) || natural === "wood") color = 0x35543a;
+    else if (["farmland", "farmyard", "orchard", "vineyard", "plant_nursery"].includes(landuse)) color = 0x77804d;
+    else if (["meadow", "grass"].includes(landuse) || leisure === "garden" || leisure === "park") color = 0x607a4b;
+    else if (natural === "scrub" || natural === "heath") color = 0x69764a;
+    else if (natural === "wetland" || landuse === "basin") color = 0x526d61;
+    else if (natural === "water" || tags.water) color = 0x3f7488;
+    else if (["industrial", "commercial", "retail", "construction", "quarry"].includes(landuse)) color = 0x777b77;
+    else if (leisure === "pitch") color = 0x4f7747;
+    else if (leisure === "cemetery") color = 0x50694d;
+    if (color === null) continue;
+    const coordinates = element.geometry.map(point => [point.lon, point.lat]);
+    const feature = { geometry: { type: "Polygon", coordinates: [coordinates] }, properties: tags };
+    const geometries = makeAreaGeometry(feature, world, 0.19);
+    if (!buckets.has(color)) buckets.set(color, []);
+    buckets.get(color).push(...geometries);
+  }
+  for (const [color, geometries] of buckets) {
+    const geometry = mergeGeometries(geometries);
+    if (!geometry) continue;
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+      color, roughness: 1, metalness: 0, side: THREE.DoubleSide
+    }));
+    mesh.frustumCulled = false;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+}
+
+function addOsmRailways(group, elements, world) {
+  const railPositions = [], sleeperPositions = [];
+  const quad = (target, a, b, c, d) => target.push(...a, ...b, ...c, ...d);
+  for (const element of elements) {
+    if (element.type !== "way" || !element.tags?.railway || !Array.isArray(element.geometry)) continue;
+    const line = element.geometry;
+    for (let i = 1; i < line.length; i++) {
+      const a = toLocal([line[i - 1].lon, line[i - 1].lat]);
+      const b = toLocal([line[i].lon, line[i].lat]);
+      const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
+      if (length < 0.5 || length > 500) continue;
+      const nx = -dz / length, nz = dx / length;
+      const y = (world.heightAt(a.x, a.z) + world.heightAt(b.x, b.z)) * 0.5;
+      for (const side of [-1, 1]) {
+        const offset = side * 0.72, half = 0.045;
+        quad(railPositions,
+          [a.x + nx * (offset-half), y+0.24, a.z + nz * (offset-half)],
+          [a.x + nx * (offset+half), y+0.24, a.z + nz * (offset+half)],
+          [b.x + nx * (offset-half), y+0.24, b.z + nz * (offset-half)],
+          [b.x + nx * (offset+half), y+0.24, b.z + nz * (offset+half)]);
+      }
+      const sleepers = Math.max(1, Math.floor(length / 0.85));
+      for (let s = 0; s <= sleepers; s++) {
+        const t = s / sleepers;
+        const cx = a.x + dx * t, cz = a.z + dz * t;
+        const cy = y + 0.13;
+        const halfLength = 0.11, halfWidth = 0.92;
+        const px = dx / length * halfLength, pz = dz / length * halfLength;
+        quad(sleeperPositions,
+          [cx-px+nx*halfWidth,cy,cz-pz+nz*halfWidth],
+          [cx-px-nx*halfWidth,cy,cz-pz-nz*halfWidth],
+          [cx+px+nx*halfWidth,cy,cz+pz+nz*halfWidth],
+          [cx+px-nx*halfWidth,cy,cz+pz-nz*halfWidth]);
+      }
+    }
+  }
+  const make = positions => {
+    if (!positions.length) return null;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    const indices = [];
+    for (let i = 0; i < positions.length / 3; i += 4) indices.push(i, i+2, i+1, i+2, i+3, i+1);
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+  };
+  const sleepers = make(sleeperPositions);
+  if (sleepers) {
+    const mesh = new THREE.Mesh(sleepers, new THREE.MeshStandardMaterial({ color: 0x554331, roughness: 1, side: THREE.DoubleSide }));
+    mesh.frustumCulled = false;
+    group.add(mesh);
+  }
+  const rails = make(railPositions);
+  if (rails) {
+    const mesh = new THREE.Mesh(rails, new THREE.MeshStandardMaterial({ color: 0x555d60, roughness: 0.38, metalness: 0.72, side: THREE.DoubleSide }));
+    mesh.frustumCulled = false;
+    mesh.castShadow = true;
+    group.add(mesh);
+  }
+}
+
+function addOsmPlaceLabels(group, elements, world) {
+  const candidates = elements.filter(element =>
+    element.type === "node" && element.tags?.name &&
+    (element.tags.amenity || element.tags.shop || element.tags.tourism || element.tags.historic || element.tags.leisure)
+  ).slice(0, 65);
+  for (const element of candidates) {
+    const position = toLocal([element.lon, element.lat]);
+    const canvas = document.createElement("canvas");
+    canvas.width = 512; canvas.height = 112;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "rgba(13, 23, 21, 0.86)";
+    context.beginPath();
+    context.roundRect(4, 4, 504, 104, 18);
+    context.fill();
+    context.strokeStyle = "rgba(225, 235, 219, 0.55)";
+    context.lineWidth = 3;
+    context.stroke();
+    context.fillStyle = "#f3f4e9";
+    context.font = "600 38px Arial";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    let name = String(element.tags.name);
+    while (context.measureText(name).width > 460 && name.length > 8) name = name.slice(0, -2) + "…";
+    context.fillText(name, 256, 56);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, sizeAttenuation: true });
+    material.userData.ownsMap = true;
+    const sprite = new THREE.Sprite(material);
+    sprite.position.set(position.x, world.heightAt(position.x, position.z) + 5.2, position.z);
+    sprite.scale.set(13, 2.85, 1);
+    sprite.renderOrder = 8;
+    group.add(sprite);
+  }
+  return candidates.length;
+}
+
 function makeWaterLineGeometry(feature, world) {
   const positions = [], uvs = [], indices = [];
   const properties = feature.properties || {};
@@ -426,7 +601,7 @@ function mergeGeometries(geometries, rebuildBuildingUVs = false) {
   return merged;
 }
 
-function buildScene(features, roads, vegetation, water, streams, trees, world) {
+function buildScene(features, roads, vegetation, water, streams, trees, osmElements, world) {
   const group = new THREE.Group(), byMaterial = new Map();
   for (const feature of features) {
     const result = makeBuildingGeometry(feature, world);
@@ -445,6 +620,9 @@ function buildScene(features, roads, vegetation, water, streams, trees, world) {
   }
   addWindowInstances(group, features, world);
   addTreeInstances(group, trees, world);
+  makeOsmLandcover(group, osmElements, world);
+  addOsmRailways(group, osmElements, world);
+  const namedPlaces = addOsmPlaceLabels(group, osmElements, world);
 
   const landGroups = new Map();
   for (const feature of vegetation) {
@@ -543,16 +721,17 @@ export function createRealFeatures(scene, world) {
     const signal = controller.signal;
     if (statusNode) statusNode.textContent = "Chargement des bâtiments, routes, végétation et eau IGN…";
     try {
-      const [buildings, roads, vegetation, water, streams, trees] = await Promise.all([
+      const [buildings, roads, vegetation, water, streams, trees, osmElements] = await Promise.all([
         fetchLayer("BDTOPO_V3:batiment", bbox, MAX_BUILDINGS, signal),
         fetchLayer("BDTOPO_V3:troncon_de_route", bbox, MAX_ROADS, signal),
         fetchLayer("BDTOPO_V3:zone_de_vegetation", bbox, MAX_VEGETATION, signal),
         fetchLayer("BDTOPO_V3:surface_hydrographique", bbox, MAX_WATER, signal),
         fetchLayer("BDTOPO_V3:troncon_hydrographique", bbox, 500, signal),
-        fetchLayerOptional("BDTOPO_V3:arbre_isole", bbox, 650, signal)
+        fetchLayerOptional("BDTOPO_V3:arbre_isole", bbox, 650, signal),
+        fetchOsm(bbox, signal)
       ]);
       if (signal.aborted || key !== activeKey) return;
-      const next = buildScene(buildings, roads, vegetation, water, streams, trees, world);
+      const next = buildScene(buildings, roads, vegetation, water, streams, trees, osmElements, world);
       scene.add(next);
       const previous = root;
       root = next;
@@ -560,7 +739,7 @@ export function createRealFeatures(scene, world) {
       lastX = position.x; lastZ = position.z;
       retryAfter = 0;
       if (statusNode) statusNode.textContent =
-        "IGN BD TOPO · " + buildings.length + " bâtiments · " + roads.length + " routes · " + vegetation.length + " zones végétales · " + (water.length + streams.length) + " éléments d’eau · " + trees.length + " arbres";
+        "IGN BD TOPO · " + buildings.length + " bâtiments · " + roads.length + " routes · " + vegetation.length + " zones végétales · " + (water.length + streams.length) + " éléments d’eau · " + trees.length + " arbres · OSM " + osmElements.filter(item => item.type === "node").length + " lieux · " + osmElements.filter(item => item.tags?.railway).length + " voies ferrées";
     } catch (error) {
       if (error.name === "AbortError") return;
       retryAfter = Date.now() + 5000;

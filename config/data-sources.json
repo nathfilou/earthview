@@ -27,8 +27,8 @@
       "name": "BD ORTHO",
       "provider": "IGN Géoplateforme",
       "format": "WMS raster",
-      "integration": "active",
-      "mode": "orthophotos WMS directes au navigateur par chunk ; couche haute résolution puis repli standard",
+      "integration": "active-client",
+      "mode": "WMS BD ORTHO haute résolution : image 1024×1024 par chunk terrain de 256 m, demandée directement au navigateur ; aucune image stockée sur le VPS ; repli sur le matériau de secours si le flux échoue",
       "localStorageBytes": 0,
       "layer": "ORTHOIMAGERY.ORTHOPHOTOS"
     },

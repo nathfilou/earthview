@@ -61,9 +61,9 @@ Après cette validation, on étendra la couverture à tout le département par l
 
 ## État
 
-- [x] Secteur pilote défini : Pas-de-Calais (62).
+- [x] Secteur pilote défini : Pas-de-Calais (62).\n- [x] Contour administratif GeoJSON affiché depuis l'API officielle.\n- [x] Fonds IGN Plan IGN v2 et BD ORTHO disponibles en WMTS dans l'interface.\n- [x] Parcellaire cadastral disponible en surcouche WMTS activable.\n- [x] Style d'interface cartographique simplifié, sans panneaux translucides ni dégradés décoratifs.
 - [x] Configuration et plafonds enregistrés dans le dépôt.
-- [ ] Récupérer la géométrie officielle ADMIN EXPRESS du département 62.
+- [x] Récupérer la géométrie officielle du département 62 à la volée (API administrative ; pas de copie locale).
 - [ ] Lister les tailles exactes des lots BD TOPO, RGE ALTI et LiDAR HD.
 - [ ] Vérifier les licences des millésimes retenus.
 - [ ] Importer le premier petit lot et mesurer sa taille réelle.

@@ -40,7 +40,7 @@ function loadOrthophoto(tx, tz, state) {
   const lonMax = ANCHOR.lon + (centerX + CHUNK_SIZE / 2) / longitudeScale;
   const latMin = ANCHOR.lat + (centerZ - CHUNK_SIZE / 2) / 111320;
   const latMax = ANCHOR.lat + (centerZ + CHUNK_SIZE / 2) / 111320;
-  const layers = ["ORTHOIMAGERY.ORTHOPHOTOS", "HR.ORTHOIMAGERY.ORTHOPHOTOS"];
+  const layers = ["HR.ORTHOIMAGERY.ORTHOPHOTOS", "ORTHOIMAGERY.ORTHOPHOTOS"];
 
   function requestLayer(index) {
     if (index >= layers.length || chunks.get(tileKey(tx, tz)) !== state || !state.mesh) return;
@@ -48,7 +48,7 @@ function loadOrthophoto(tx, tz, state) {
       SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap",
       LAYERS: layers[index], STYLES: "", CRS: "CRS:84",
       BBOX: [lonMin, latMin, lonMax, latMax].join(","),
-      WIDTH: "1024", HEIGHT: "1024", FORMAT: "image/jpeg",
+      WIDTH: "1536", HEIGHT: "1536", FORMAT: "image/jpeg",
       BGCOLOR: "0xFFFFFF", TRANSPARENT: "FALSE", EXCEPTIONS: "application/vnd.ogc.se_inimage"
     });
     const texture = new THREE.TextureLoader().load(
@@ -59,19 +59,18 @@ function loadOrthophoto(tx, tz, state) {
           return;
         }
         loaded.colorSpace = THREE.SRGBColorSpace;
-        loaded.flipY = false;
         loaded.wrapS = THREE.ClampToEdgeWrapping;
         loaded.wrapT = THREE.ClampToEdgeWrapping;
         loaded.minFilter = THREE.LinearMipmapLinearFilter;
         loaded.magFilter = THREE.LinearFilter;
         loaded.generateMipmaps = true;
-        loaded.anisotropy = 8;
+        loaded.anisotropy = 12;
         loaded.needsUpdate = true;
         state.texture = loaded;
         state.mesh.material.map = loaded;
         state.mesh.material.color.set(0xffffff);
         state.mesh.material.map.colorSpace = THREE.SRGBColorSpace;
-        state.mesh.material.map.anisotropy = 8;
+        state.mesh.material.map.anisotropy = 12;
         state.mesh.material.needsUpdate = true;
         state.imagery = "ready";
         updateTerrainStatus();

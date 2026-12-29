@@ -2,6 +2,7 @@ const ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 const cache = new Map();
 let activeRequest;
 let debounceTimer;
+let onWeather = () => {};
 
 const CONDITIONS = {
   0: ["Ciel dégagé", "☀"], 1: ["Principalement dégagé", "🌤"], 2: ["Partiellement nuageux", "⛅"],
@@ -27,7 +28,9 @@ function render(data) {
   document.getElementById("weather-clouds").textContent = Math.round(current.cloud_cover) + "%";
   document.getElementById("weather-rain").textContent = Number(current.precipitation).toFixed(1) + " mm";
   const time = new Date(current.time);
-  document.getElementById("weather-updated").textContent = "Mesure modèle · " + time.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  document.getElementById("weather-updated").textContent = "Modèle météo · " + time.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  onWeather({ code: current.weather_code, wind: current.wind_speed_10m, clouds: current.cloud_cover,
+    precipitation: current.precipitation, temperature: current.temperature_2m, isDay: current.is_day });
 }
 
 async function load(lat, lon) {
@@ -35,20 +38,26 @@ async function load(lat, lon) {
   const cached = cache.get(key);
   if (cached && Date.now() - cached.time < 10 * 60 * 1000) { render(cached.data); return; }
   activeRequest?.abort();
-  activeRequest = new AbortController();
+  const controller = new AbortController();
+  activeRequest = controller;
   const url = new URL(ENDPOINT);
   url.search = new URLSearchParams({
     latitude: lat.toFixed(2), longitude: lon.toFixed(2),
     current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m",
     timezone: "auto"
   });
-  const response = await fetch(url, { signal: activeRequest.signal });
+  const response = await fetch(url, { signal: controller.signal });
   if (!response.ok) throw new Error("Météo momentanément indisponible");
   const data = await response.json();
   if (!data.current) throw new Error("Réponse météo incomplète");
-  cache.set(key, { time: Date.now(), data });
-  render(data);
+  if (activeRequest === controller) {
+    cache.set(key, { time: Date.now(), data });
+    if (cache.size > 80) cache.delete(cache.keys().next().value);
+    render(data);
+  }
 }
+
+export function setWeatherEffectHandler(handler) { onWeather = typeof handler === "function" ? handler : () => {}; }
 
 export function updateWeather(lat, lon) {
   clearTimeout(debounceTimer);

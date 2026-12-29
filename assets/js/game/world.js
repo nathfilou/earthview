@@ -82,7 +82,7 @@ function heightAt(x, z) {
   const localX = x - tx * CHUNK_SIZE + CHUNK_SIZE / 2;
   const localZ = z - tz * CHUNK_SIZE + CHUNK_SIZE / 2;
   const gx = THREE.MathUtils.clamp(localX / STEP, 0, GRID);
-  const gz = THREE.MathUtils.clamp((localZ + CHUNK_SIZE / 2) / STEP, 0, GRID);
+  const gz = THREE.MathUtils.clamp(localZ / STEP, 0, GRID);
   const x0 = Math.floor(gx), z0 = Math.floor(gz);
   const x1 = Math.min(GRID, x0 + 1), z1 = Math.min(GRID, z0 + 1);
   const fx = gx - x0, fz = gz - z0;

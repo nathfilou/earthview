@@ -1,0 +1,25 @@
+{
+  "storageRoot": "/opt/earthview-data",
+  "unit": "bytes",
+  "hardLimit": 16106127360,
+  "warningAt": 12884901888,
+  "blockImportsAt": 14495514624,
+  "minimumFreeOnVolume": 5368709120,
+  "categories": {
+    "raw": 2147483648,
+    "processed": 3221225472,
+    "terrain": 2147483648,
+    "imagery": 2147483648,
+    "tiles": 2147483648,
+    "cache": 1073741824,
+    "tmp": 1073741824,
+    "metadata": 1073741824,
+    "unallocatedReserve": 1073741824
+  },
+  "notes": [
+    "15 GiB maximum for all EarthView files on the 20 GB volume.",
+    "Keep at least 5 GiB free for the OS and other projects.",
+    "Never download global source archives onto this host.",
+    "Use remote range requests and regional extracts wherever permitted."
+  ]
+}

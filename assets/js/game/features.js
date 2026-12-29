@@ -754,6 +754,7 @@ function disposeGroup(group) {
     if (object.material) {
       const disposeMaterial = material => {
         if (material.bumpMap && material.bumpMap !== material.map) material.bumpMap.dispose();
+        if (material.userData?.ownsMap) material.map?.dispose();
         material.dispose();
       };
       if (Array.isArray(object.material)) object.material.forEach(disposeMaterial);

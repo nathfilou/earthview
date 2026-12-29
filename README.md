@@ -1,74 +1,57 @@
 # EarthView
 
-Explorateur 3D de la Terre construit à partir de données géographiques réelles. Le prototype commence dans le Pas-de-Calais (62), avec un système de coordonnées mondial.
+**EarthView est un jeu d'exploration 3D du monde réel**, pas une carte 3D. Le dépôt contient maintenant un premier prototype jouable basé sur Three.js, avec déplacement libre, caméra à la première ou troisième personne et un terrain local de test.
 
-## Technologies
-- JavaScript natif avec modules ES, sans TypeScript.
-- HTML et CSS séparés.
-- MapLibre GL JS ; aucun bundler ni compilation obligatoire.
+## Prototype actuel
 
-## Fonctionnalités du prototype
-- Globe interactif, navigation, inclinaison, zoom et URL partageable.
-- Fonds OpenFreeMap/OSM, Plan IGN v2 et BD ORTHO.
-- Parcellaire cadastral IGN et couche des pentes IGN en WMTS.
-- Limite officielle du Pas-de-Calais via l'API administrative.
-- BD TOPO en direct via WFS 2.0 : bâtiments extrudés selon leur hauteur, routes, cours d'eau, plans d'eau et zones de végétation.
-- Requêtes BD TOPO limitées à l'emprise visible, après temporisation, à partir du zoom 12 ; maximum 1 800 objets par classe et requête.
-- RGE ALTI via l'API d'altimétrie pour afficher l'altitude au centre de la caméra.
-- Relief 3D actuel basé sur les tuiles de démonstration MapLibre ; le MNT RGE ALTI complet n'est pas encore le terrain du moteur.
-- Météo ponctuelle Open-Meteo, recherche Photon et géolocalisation navigateur.
-- Globe 3D activé, éclairage solaire dynamique (jour, crépuscule, nuit) selon la position, la date et l’heure.
-- Effets visuels légers de pluie/neige pilotés par la météo, dessinés côté navigateur sans packs d’assets.
+- Moteur 3D WebGL avec Three.js, JavaScript natif ES modules, HTML et CSS.
+- Déplacement WASD / flèches, course avec Shift, regard à la souris via Pointer Lock.
+- Bascule première / troisième personne.
+- Terrain de test procédural, végétation instanciée, quelques bâtiments simples, éclairage solaire lié à l'heure locale.
+- Coordonnées géographiques approximatives calculées depuis la zone de départ du Pas-de-Calais.
+- Aucun pack de textures ou de modèles volumineux : texture du sol générée en mémoire, géométries simples et arbres instanciés.
 
-## Arborescence
-- `index.html` : interface.
-- `assets/css/style.css` : styles.
-- `assets/js/main.js` : démarrage et orchestration.
-- `assets/js/map.js` : création MapLibre.
-- `assets/js/layers.js` : fonds, terrain et couches IGN.
-- `assets/js/ign-data.js` : WFS BD TOPO et altimétrie RGE ALTI.
-- `assets/js/weather.js` : météo et liaison des conditions aux effets.
-- `assets/js/environment.js` : position du soleil, éclairage dynamique, horloge locale et particules météo temporaires.
-- `assets/js/search.js` : recherche.
-- `assets/js/controls.js` : commandes et géolocalisation.
-- `config/data-sources.json` : registre des sources et états d'intégration.
+**Limite importante :** le terrain, les arbres et les maisons visibles dans ce prototype sont provisoires et procéduraux. Ils ne représentent pas encore fidèlement les vrais paysages, routes et bâtiments du Pas-de-Calais. Le but de cette première étape est de valider le vrai contrôleur de jeu et le rendu 3D avant de brancher les données géographiques réelles.
 
-## Hébergement
-Aucun `npm install`, `npm run build` ou compilation TypeScript n'est nécessaire. Servir le dossier avec Apache ou Nginx. Les modules JavaScript doivent être servis via HTTP(S), pas ouverts en `file://`.
+## Commandes
 
-Test local : `python3 -m http.server 8080`.
+- WASD ou flèches : se déplacer
+- Souris : regarder autour
+- Shift : courir
+- Échap : libérer la souris
+- Bouton en haut : changer de caméra
 
-Une connexion Internet est nécessaire. Les sources IGN actives sont interrogées à distance ; aucune base nationale n'est téléchargée dans le dépôt. Respecter les quotas et conditions d'utilisation des fournisseurs.
+## Architecture cible
 
-## Ce qui reste à intégrer
-- Le MNT RGE ALTI complet sous forme de tuiles d'altitude pour remplacer le terrain de démonstration.
-- LiDAR HD ciblé (dalles LAZ/COPC), conversion en données de terrain/toitures et LOD.
-- BD FORÊT, CoSIA, OCS GE et BDNB.
-- BAN pour les adresses, Géorisques, Hub'Eau/Sandre et données de transport.
-- Socle mondial : Copernicus DEM, ESA WorldCover, Sentinel-1/2, Natural Earth et GEBCO.
-- Météo spatiale/radar, CAMS, FIRMS, Copernicus Marine, nuages volumétriques et effets météo avancés.
-- Images de rue et modèles de façades uniquement lorsque les licences autorisent explicitement les usages et dérivés envisagés.
+Le jeu sera construit autour de chunks géographiques streamés autour du joueur :
+1. terrain réel à partir de modèles numériques d'élévation ;
+2. routes, bâtiments et hydrographie issus de données ouvertes et licenciées ;
+3. végétation, mobilier et détails avec instancing et LOD ;
+4. collisions, interactions et intérieurs ;
+5. météo spatialisée, cycle solaire et saisons.
 
-Les bâtiments affichés par BD TOPO sont des extrusions de géométries et d'attributs, pas des scans photogrammétriques ni des intérieurs réels. L'orthophoto ne fournit pas les façades. Aucune récupération automatique de Google Street View n'est effectuée.
+Les sources haute résolution seront demandées à la zone utile seulement. Les données détaillées iront directement du navigateur vers leurs fournisseurs quand leurs conditions le permettent, sans faire transiter les gros flux par le VPS.
 
-## Stockage
-Le plafond strict d'EarthView est de **15 Go** sur un volume de 20 Go. Les données géographiques lourdes ne sont pas versionnées dans Git. Priorité au streaming, aux requêtes BBOX et aux dalles ciblées. Le LiDAR HD peut peser environ 500 Mo à 2 Go par dalle de 1 km² : ne pas lancer de téléchargement massif.
+## Budget de stockage et réseau
 
-- Catalogue des sources : [docs/data-catalog.md](docs/data-catalog.md)
-- Plan d'ingestion : [docs/data-ingestion-plan.md](docs/data-ingestion-plan.md)
-- Politique de données : [docs/data-policy.md](docs/data-policy.md)
-- Stratégie de stockage : [docs/storage-strategy.md](docs/storage-strategy.md)
-- Budget : [config/storage-budget.json](config/storage-budget.json)
-- Contrôle manuel : `bash scripts/check-storage.sh /opt/earthview-data`
+Plafond strict du projet : **15 Go** sur le volume partagé de 20 Go. Ne pas versionner de gros jeux de données dans Git. Favoriser le streaming, les formats tuilés/partiels, les LOD, la compression et un cache joueur borné avec expiration. Le cache applicatif sera nettoyé selon un budget ; le navigateur ne permet toutefois pas de garantir la suppression de son cache HTTP général à la fermeture.
 
-## Licences et attribution
-Les données IGN citées comme ouvertes restent soumises à leurs fiches et conditions propres. OSM est sous ODbL ; Open-Meteo, OpenFreeMap, Photon et MapLibre ont leurs propres conditions. Conserver les crédits visibles et vérifier les droits de redistribution, d'usage commercial et de création de dérivés avant toute mise en production.
+Le VPS dispose d'environ 10 Mbit/s : ne pas l'utiliser comme proxy pour les orthophotos, MNT ou nuages LiDAR lourds.
 
-**Important :** les sources marquées `active` dans le registre sont branchées au prototype, pas nécessairement testées dans un navigateur ni garanties sans interruption. Les autres sont cataloguées, mais ne sont pas présentées comme intégrées.
+## Technologies et déploiement
 
+- JavaScript natif, sans TypeScript et sans étape de compilation obligatoire.
+- Three.js chargé en module depuis jsDelivr.
+- Servir le dossier via Apache/Nginx en HTTP(S), jamais en file://.
+- Le prototype nécessite une connexion Internet pour charger Three.js.
 
-## Réalisme et optimisation réseau
+## Étapes à venir
 
-L’éclairage solaire et les particules météo simples sont calculés localement dans le navigateur. Aucun pack météo/soleil lourd n’est téléchargé. Les tuiles et données distantes doivent aller directement du navigateur au fournisseur, sans proxy par le VPS, afin de préserver sa bande passante (environ 10 Mbit/s). Les données détaillées seront chargées par emprise et niveau de détail ; le LiDAR ne devra jamais être téléchargé en entier pour une petite vue. Voir [la stratégie de stockage et de streaming](docs/storage-strategy.md).
+- Remplacer le relief procédural par des tuiles d'altitude réelles (RGE ALTI pour la France, DEM global pour l'extension mondiale).
+- Ajouter le streaming de chunks, le LOD et la libération des ressources hors champ.
+- Construire routes et bâtiments depuis les données géographiques réelles.
+- Ajouter collisions, gravité, interaction et exploration des intérieurs.
+- Ajouter une météo 3D et un environnement dynamique crédibles.
+- Mesurer FPS, mémoire GPU, RAM, stockage cache et débit réseau sur la machine cible.
 
-Le globe et l’éclairage sont intégrés au prototype, mais il ne s’agit pas encore du moteur de jeu 3D final : le relief reste une source de démonstration et les bâtiments sont des extrusions cartographiques. Les effets pluie/neige sont visuels et ne simulent pas encore l’accumulation, le vent physique ou les nuages volumétriques.
+Voir docs/architecture.md et docs/storage-strategy.md.

@@ -93,11 +93,11 @@ function makeCanvasTexture(kind) {
       ctx.fillStyle = "rgba(8,12,12,.18)"; ctx.fillRect(x + 10, 0, 6, size);
     }
   } else if (kind === "grass") {
-    for (let i = 0; i < 5000; i++) {
+    for (let i = 0; i < 18000; i++) {
       const x = hash(i, 2, 13) * size, y = hash(i, 3, 19) * size;
       const light = hash(i, 4, 23) > 0.52;
       ctx.fillStyle = light ? "rgba(169,177,104,.15)" : "rgba(19,34,17,.22)";
-      ctx.fillRect(x, y, 1 + hash(i,5,4) * 2, 1 + hash(i,6,6) * 3);
+      ctx.fillRect(x, y, 1 + hash(i,5,4) * 3, 2 + hash(i,6,6) * 5);
     }
   } else if (kind === "asphalt") {
     for (let i = 0; i < 3600; i++) {
@@ -136,7 +136,7 @@ function makeCanvasTexture(kind) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.anisotropy = 4;
+  texture.anisotropy = 16;
   textureCache.set(kind, texture);
   return texture;
 }

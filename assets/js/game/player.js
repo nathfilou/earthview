@@ -39,7 +39,7 @@ export function createPlayer(scene, camera, domElement, world) {
   document.addEventListener("mouseup", stopDragging);
   function update(dt, collides = () => false) {
     const forward = new THREE.Vector3(-Math.sin(yaw.value), 0, -Math.cos(yaw.value));
-    const right = new THREE.Vector3(-Math.cos(yaw.value), 0, Math.sin(yaw.value));
+    const right = new THREE.Vector3(Math.cos(yaw.value), 0, -Math.sin(yaw.value));
     const direction = new THREE.Vector3();
     if (keys.has("KeyW") || keys.has("ArrowUp")) direction.add(forward);
     if (keys.has("KeyS") || keys.has("ArrowDown")) direction.sub(forward);

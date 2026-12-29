@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { getSurfaceTexture } from "./materials.js";
 
 const API = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json";
-const ORTHO_WMS = "https://data.geopf.fr/wms-r/wms";
+const ORTHO_WMS = "https://data.geopf.fr/wms-r";
 const RESOURCE = "ign_rge_alti_wld";
 const CHUNK_SIZE = 256;
 const GRID = 64;
@@ -21,7 +21,12 @@ function updateTerrainStatus() {
   const pending = [...chunks.values()].filter(c => c.status === "loading").length;
   const errors = [...chunks.values()].filter(c => c.status === "error").length;
   const photos = [...chunks.values()].filter(c => c.imagery === "ready").length;
-  if (ready) statusNode.textContent = "Relief IGN : " + ready + " tuiles · orthophotos : " + photos + " chargées";
+  const photosLoading = [...chunks.values()].filter(c => c.imagery === "loading").length;
+  const photosError = [...chunks.values()].filter(c => c.imagery === "error").length;
+  if (ready && photos) statusNode.textContent = "Relief IGN : " + ready + " tuiles · orthophotos réelles : " + photos + " chargées";
+  else if (ready && photosLoading) statusNode.textContent = "Relief IGN chargé · téléchargement des photos aériennes IGN…";
+  else if (ready && photosError) statusNode.textContent = "Relief IGN chargé · photos aériennes IGN indisponibles";
+  else if (ready) statusNode.textContent = "Relief IGN : " + ready + " tuiles · orthophotos en attente";
   else if (pending) statusNode.textContent = "Téléchargement du relief IGN… (" + pending + " en cours)";
   else if (errors) statusNode.textContent = lastTerrainMessage + " · " + errors + " erreur(s)";
 }

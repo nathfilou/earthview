@@ -6,22 +6,22 @@
   <meta name="theme-color" content="#101820">
   <meta name="description" content="EarthView — un jeu d'exploration 3D du monde réel.">
   <title>EarthView — World Explorer</title>
-  <link rel="stylesheet" href="assets/css/style.css?v=0018">
+  <link rel="stylesheet" href="assets/css/style.css?v=0019">
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js" } }
   </script>
-  <script type="module" src="assets/js/game/main.js?v=0018"></script>
+  <script type="module" src="assets/js/game/main.js?v=0019"></script>
 </head>
 <body>
   <main id="game">
     <div id="game-canvas-wrap"></div>
     <header class="game-topbar">
-      <a class="brand" href="#"><span class="brand-mark">E</span><span>EARTHVIEW<small>WORLD EXPLORER</small></span></a>
+      <a class="brand" href="/"><span class="brand-mark">E</span><span>EARTHVIEW<small>WORLD EXPLORER</small></span></a>
       <div class="location-pill"><span class="live-dot"></span><span id="location-label">Initialisation du monde…</span><span class="weather-separator">·</span><span id="weather-status">Météo réelle…</span></div>
       <button id="camera-mode" class="ui-button">Vue : première personne</button>
     </header>
     <aside class="game-hud">
-      <div class="hud-build"><span class="build-indicator"></span><strong id="build-number">BUILD #0018</strong><span class="build-channel">DEV</span></div><div class="hud-divider"></div><div class="hud-label">POSITION DU JOUEUR</div>
+      <div class="hud-build"><span class="build-indicator"></span><strong id="build-number">BUILD #0019</strong><span class="build-channel">DEV</span></div><div class="hud-divider"></div><div class="hud-label">POSITION DU JOUEUR</div>
       <strong id="player-coords">50.53071° N · 2.63947° E</strong>
       <div class="hud-divider"></div>
       <div class="hud-label">HEURE LOCALE</div>
@@ -38,7 +38,7 @@
         <h1>Le monde est<br><em>à explorer.</em></h1>
         <p>Déplace-toi librement dans ce premier terrain de test.</p>
         <button id="start-game" class="start-button">Entrer dans le monde</button>
-        <div class="controls-hint"><span>W A S D</span> Se déplacer <span>SOURIS</span> Regarder <span>SHIFT</span> Courir <span>ESC</span> Libérer la souris</div>
+        <div class="controls-hint"><span>Z Q S D</span> / WASD · Se déplacer <span>SOURIS</span> Regarder <span>SHIFT</span> Courir <span>ESC</span> Libérer la souris</div>
       </div>
     </section>
     <div id="game-status" class="game-status">Préparation du moteur 3D…</div>

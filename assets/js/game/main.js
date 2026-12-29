@@ -3,6 +3,7 @@ const BUILD_NUMBER = "0010";
 import { createWorld } from "./world.js?build=0010";
 import { createPlayer } from "./player.js?build=0010";
 import { createRealFeatures } from "./features.js?build=0010";
+import { createWeather } from "./weather.js?build=0010";
 
 const $ = id => document.getElementById(id);
 const status = $("game-status");
@@ -26,6 +27,7 @@ const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerH
 const world = createWorld(scene);
 const player = createPlayer(scene, camera, renderer.domElement, world);
 const realFeatures = createRealFeatures(scene, world);
+const weather = createWeather(scene);
 const clock = new THREE.Clock();
 let frame = 0;
 let running = true;
@@ -81,6 +83,7 @@ function animate() {
   animationId = requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
   player.update(delta, realFeatures.collides);
+  weather.update(player.position, delta);
   if ((frame++ % 3) === 0) world.update(player.position);
   if ((frame % 30) === 0) realFeatures.update(player.position);
   renderer.render(scene, camera);
@@ -91,6 +94,7 @@ window.addEventListener("pagehide", () => {
   cancelAnimationFrame(animationId);
   clearInterval(environmentTimer);
   realFeatures.dispose();
+  weather.dispose();
   player.dispose();
   world.dispose();
   renderer.dispose();

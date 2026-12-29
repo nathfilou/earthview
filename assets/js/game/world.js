@@ -1,79 +1,167 @@
 import * as THREE from "three";
 
-function noise(x, z) {
-  return Math.sin(x * 0.035) * 1.8 + Math.cos(z * 0.027) * 2.2
-    + Math.sin((x + z) * 0.012) * 4.2 + Math.cos((x - z) * 0.008) * 2.6;
+const API = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json";
+const RESOURCE = "ign_rge_alti_wld";
+const CHUNK_SIZE = 256;
+const GRID = 32;
+const STEP = CHUNK_SIZE / GRID;
+const ANCHOR = { lat: 50.48, lon: 2.28 };
+const chunks = new Map();
+const queue = [];
+let loading = false;
+let baseAltitude = null;
+let fallback;
+let statusNode;
+
+function tileKey(x, z) { return x + ":" + z; }
+function makeFallback() {
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1800, 1800),
+    new THREE.MeshStandardMaterial({ color: 0x526d43, roughness: 1 })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = -1;
+  mesh.receiveShadow = true;
+  return mesh;
 }
-function makeGroundTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#637d4d"; ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 18000; i++) {
-    const v = 65 + Math.random() * 65;
-    ctx.fillStyle = `rgba(${v * 0.78},${v},${v * 0.58},0.25)`;
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(28, 28);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-export function createWorld(scene) {
-  const groundMaterial = new THREE.MeshStandardMaterial({ map: makeGroundTexture(), roughness: 1 });
-  const segments = 180, size = 520;
-  const geometry = new THREE.PlaneGeometry(size, size, segments, segments);
+function makeTerrainMesh(tx, tz, elevations) {
+  const geometry = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, GRID, GRID);
   geometry.rotateX(-Math.PI / 2);
-  const pos = geometry.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    pos.setY(i, noise(x, z));
+  const position = geometry.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const zIndex = Math.floor(i / (GRID + 1));
+    const xIndex = i % (GRID + 1);
+    const altitude = elevations[zIndex * (GRID + 1) + xIndex];
+    position.setY(i, Number.isFinite(altitude) ? altitude - baseAltitude : 0);
   }
   geometry.computeVertexNormals();
-  const ground = new THREE.Mesh(geometry, groundMaterial);
-  ground.receiveShadow = true;
-  scene.add(ground);
+  const material = new THREE.MeshStandardMaterial({
+    color: 0x81916a, roughness: 1, metalness: 0, flatShading: false
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(tx * CHUNK_SIZE, 0, tz * CHUNK_SIZE);
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = true;
+  return mesh;
+}
+async function fetchElevationGrid(tx, tz) {
+  const lons = [], lats = [];
+  const centerX = tx * CHUNK_SIZE, centerZ = tz * CHUNK_SIZE;
+  const longitudeScale = 111320 * Math.cos(ANCHOR.lat * Math.PI / 180);
+  for (let row = 0; row <= GRID; row++) {
+    const localZ = CHUNK_SIZE / 2 - row * STEP;
+    for (let col = 0; col <= GRID; col++) {
+      const localX = -CHUNK_SIZE / 2 + col * STEP;
+      lons.push((ANCHOR.lon + (centerX + localX) / longitudeScale).toFixed(7));
+      lats.push((ANCHOR.lat + (centerZ + localZ) / 111320).toFixed(7));
+    }
+  }
+  const response = await fetch(API, {
+    method: "POST",
+    headers: { "accept": "application/json", "content-type": "application/json" },
+    body: JSON.stringify({
+      lon: lons.join("|"), lat: lats.join("|"), resource: RESOURCE,
+      delimiter: "|", indent: "false", measures: "false", zonly: "false"
+    })
+  });
+  if (!response.ok) throw new Error("IGN altimetry HTTP " + response.status);
+  const data = await response.json();
+  const values = (data.elevations || data.results || []).map(item =>
+    typeof item === "number" ? item : Number(item.z ?? item.elevation)
+  );
+  if (values.length !== (GRID + 1) * (GRID + 1) || values.some(value => !Number.isFinite(value))) {
+    throw new Error("Réponse IGN incomplète : grille d'altitude invalide.");
+  }
+  return values;
+}
+function heightAt(x, z) {
+  const tx = Math.floor((x + CHUNK_SIZE / 2) / CHUNK_SIZE);
+  const tz = Math.floor((z + CHUNK_SIZE / 2) / CHUNK_SIZE);
+  const chunk = chunks.get(tileKey(tx, tz));
+  if (!chunk?.elevations || baseAltitude === null) return 0;
+  const localX = x - tx * CHUNK_SIZE + CHUNK_SIZE / 2;
+  const localZ = z - tz * CHUNK_SIZE + CHUNK_SIZE / 2;
+  const gx = THREE.MathUtils.clamp(localX / STEP, 0, GRID);
+  const gz = THREE.MathUtils.clamp((CHUNK_SIZE - localZ) / STEP, 0, GRID);
+  const x0 = Math.floor(gx), z0 = Math.floor(gz);
+  const x1 = Math.min(GRID, x0 + 1), z1 = Math.min(GRID, z0 + 1);
+  const fx = gx - x0, fz = gz - z0;
+  const at = (ix, iz) => chunk.elevations[iz * (GRID + 1) + ix];
+  const a = THREE.MathUtils.lerp(at(x0,z0), at(x1,z0), fx);
+  const b = THREE.MathUtils.lerp(at(x0,z1), at(x1,z1), fx);
+  return THREE.MathUtils.lerp(a, b, fz) - baseAltitude;
+}
+function setStatus(message) {
+  if (statusNode) statusNode.textContent = message;
+}
+async function pumpQueue(scene) {
+  if (loading) return;
+  loading = true;
+  while (queue.length) {
+    const item = queue.shift();
+    const key = tileKey(item.tx, item.tz);
+    const state = chunks.get(key);
+    if (!state || state.status !== "queued") continue;
+    state.status = "loading";
+    setStatus("Chargement du relief IGN · " + chunks.size + " tuiles en mémoire");
+    try {
+      const elevations = await fetchElevationGrid(item.tx, item.tz);
+      if (baseAltitude === null) baseAltitude = elevations[Math.floor(elevations.length / 2)];
+      state.elevations = elevations;
+      state.mesh = makeTerrainMesh(item.tx, item.tz, elevations);
+      scene.add(state.mesh);
+      state.status = "ready";
+      if (fallback) { scene.remove(fallback); fallback.geometry.dispose(); fallback.material.dispose(); fallback = null; }
+      setStatus("Terrain réel IGN RGE ALTI · " + [...chunks.values()].filter(c => c.status === "ready").length + " chunks chargés");
+    } catch (error) {
+      state.status = "error";
+      console.warn("EarthView terrain IGN", error);
+      setStatus("Relief IGN indisponible · nouvelle tentative au prochain déplacement");
+    }
+    await new Promise(resolve => setTimeout(resolve, 260));
+  }
+  loading = false;
+}
+export function createWorld(scene) {
+  statusNode = document.getElementById("terrain-status");
+  fallback = makeFallback();
+  scene.add(fallback);
   const sun = new THREE.DirectionalLight(0xffe6c1, 1.8);
-  sun.position.set(-80, 140, 70); sun.castShadow = true;
+  sun.position.set(-80, 140, 70);
+  sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = sun.shadow.camera.bottom = -100;
-  sun.shadow.camera.right = sun.shadow.camera.top = 100;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -90;
+  sun.shadow.camera.right = sun.shadow.camera.top = 90;
   scene.add(sun);
   const ambient = new THREE.HemisphereLight(0xd9eaff, 0x536044, 0.7);
   scene.add(ambient);
-  const treeGeo = new THREE.ConeGeometry(1.7, 8, 7);
-  const treeMat = new THREE.MeshStandardMaterial({ color: 0x315b38, roughness: 1 });
-  const trunks = new THREE.CylinderGeometry(0.22, 0.32, 2.2, 6);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x654a32 });
-  const trees = new THREE.InstancedMesh(treeGeo, treeMat, 620);
-  const treeTrunks = new THREE.InstancedMesh(trunks, trunkMat, 620);
-  const dummy = new THREE.Object3D();
-  let count = 0;
-  for (let x = -245; x <= 245; x += 12) for (let z = -245; z <= 245; z += 12) {
-    const hash = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
-    if (hash < 0.69 || (Math.abs(x) < 32 && Math.abs(z) < 32)) continue;
-    const px = x + (hash - 0.5) * 8, pz = z + (hash - 0.5) * 9;
-    const py = noise(px, pz);
-    dummy.position.set(px, py + 4.2, pz); dummy.scale.setScalar(0.65 + hash * 0.6); dummy.rotation.y = hash * 6;
-    dummy.updateMatrix(); trees.setMatrixAt(count, dummy.matrix);
-    dummy.position.y = py + 1.1; dummy.scale.set(1, 1, 1); dummy.updateMatrix(); treeTrunks.setMatrixAt(count, dummy.matrix);
-    count++;
+
+  function update(position) {
+    const centerX = Math.floor((position.x + CHUNK_SIZE / 2) / CHUNK_SIZE);
+    const centerZ = Math.floor((position.z + CHUNK_SIZE / 2) / CHUNK_SIZE);
+    const wanted = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const tx = centerX + dx, tz = centerZ + dz, key = tileKey(tx, tz);
+      wanted.push({ tx, tz, distance: dx * dx + dz * dz });
+      if (!chunks.has(key)) {
+        chunks.set(key, { status: "queued", mesh: null, elevations: null });
+        queue.push({ tx, tz, distance: dx * dx + dz * dz });
+      }
+    }
+    queue.sort((a,b) => a.distance - b.distance);
+    for (const [key, chunk] of chunks) {
+      const [tx,tz] = key.split(":").map(Number);
+      if (Math.abs(tx-centerX) > 2 || Math.abs(tz-centerZ) > 2) {
+        if (chunk.mesh) {
+          scene.remove(chunk.mesh);
+          chunk.mesh.geometry.dispose();
+          chunk.mesh.material.dispose();
+        }
+        chunks.delete(key);
+      }
+    }
+    setStatus("Préparation du relief IGN · " + chunks.size + " chunks demandés");
+    pumpQueue(scene);
   }
-  trees.count = treeTrunks.count = count;
-  trees.castShadow = treeTrunks.castShadow = true;
-  scene.add(trees, treeTrunks);
-  const house = new THREE.Group();
-  const walls = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 8), new THREE.MeshStandardMaterial({ color: 0xb5a58b, roughness: 0.95 }));
-  walls.position.y = 2.5; walls.castShadow = true; walls.receiveShadow = true; house.add(walls);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(7.5, 4, 4), new THREE.MeshStandardMaterial({ color: 0x65483c, roughness: 1 }));
-  roof.rotation.y = Math.PI / 4; roof.position.y = 7; roof.castShadow = true; house.add(roof);
-  for (const [x,z] of [[-25,-28],[20,-42],[42,26],[-44,40]]) {
-    const h = house.clone(); h.position.set(x, noise(x,z), z); scene.add(h);
-  }
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ color: 0x9bbbd0, side: THREE.BackSide }));
-  scene.add(sky);
-  function heightAt(x, z) { return noise(x, z); }
-  function update() {}
-  return { sun, ambient, heightAt, update };
+  return { sun, ambient, heightAt, update, get baseAltitude() { return baseAltitude; } };
 }

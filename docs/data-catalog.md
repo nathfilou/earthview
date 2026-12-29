@@ -1,27 +1,127 @@
-# Catalogue des données
+# Catalogue des données géographiques
 
-Ce catalogue décrit les sources à intégrer. Une source listée n'est pas forcément déjà importée : le champ **État** le précise.
+Ce catalogue est l'inventaire des sources candidates du futur jeu 3D. Une source listée n'est pas forcément téléchargée ou intégrée. Les états distinguent les services utilisés dans le prototype, les services identifiés et les données restant à acquérir.
 
-| Source | Données | État | Licence / vigilance |
+## Objectif et niveaux de détail
+
+La France est la première zone de qualité maximale, mais le système doit être mondial dès le départ. Utiliser une hiérarchie : monde (données globales), pays/région (référentiels nationaux), zone locale (LiDAR et orthophotos détaillées), site exceptionnel (maillages 3D licenciés). Chaque objet doit conserver provenance, date, précision estimée et confiance.
+
+## 1. France — données prioritaires
+
+| Source | Données utiles au jeu | État | Documentation |
 |---|---|---|---|
-| OpenStreetMap | Routes, bâtiments, adresses, POI, hydrographie | Affichée via tuiles OpenFreeMap | ODbL ; attribution et obligations de partage à vérifier selon les dérivés |
-| OpenFreeMap | Tuiles vectorielles dérivées d'OSM | Connectée au client | Respecter les conditions et quotas du service |
-| MapLibre demo terrain | Modèle numérique de terrain en tuiles | Connecté, prototype seulement | Service de démonstration, ne pas considérer comme SLA de production |
-| Photon / Komoot | Géocodage et recherche de lieux | Connecté | Service public ; respecter les limites et politiques |
-| IGN BD TOPO | Bâtiments, routes, hydrographie, équipements | À intégrer | Licence Etalab 2.0 selon le jeu |
-| IGN BD ORTHO | Orthophotographies aériennes | À intégrer | Vérifier millésime, emprise et licence de chaque diffusion |
-| IGN RGE ALTI | Altitudes et terrain | À intégrer | Vérifier licence et résolution du produit |
-| IGN LiDAR HD | Nuages de points haute densité | À intégrer | Vérifier licence, disponibilité géographique et conditions |
-| BDNB | Caractéristiques du bâti | À intégrer | Vérifier version, licence et champs autorisés |
-| Mapillary | Images de rue et métadonnées | À évaluer | API et licence ; ne pas aspirer les images hors autorisation |
-| KartaView | Images de rue | À évaluer | Vérifier licence, API et conditions de réutilisation |
-| IGN Géoplateforme WMTS | Orthophotos et autres fonds raster IGN publiés en tuiles | Service identifié, couches à configurer | Vérifier la couche, l'attribution et les conditions du produit |
-| IGN Géoplateforme WMS-Raster | Images raster géographiques à la demande | Service identifié, couches à configurer | Service ouvert ; limites d'appels et attribution à respecter |
-| Open-Meteo Forecast API | Météo actuelle et prévisions horaires : température, pluie, neige, nuages, vent | Connectée au panneau météo du prototype | Attribution CC BY 4.0 ; offre gratuite destinée aux usages non commerciaux, vérifier les conditions avant toute exploitation commerciale |
-| Météo-France API | Modèles météo nationaux et données radar | À évaluer pour les couches avancées | Compte et souscription API nécessaires ; respecter les conditions de chaque produit |
+| IGN BD TOPO | Bâtiments, hauteurs, routes, voies ferrées, ponts, tunnels, hydrographie, équipements, végétation, toponymes, infrastructures | À acquérir / traiter | [Fiche BD TOPO](https://geoservices.ign.fr/bdtopo) · [data.gouv.fr](https://www.data.gouv.fr/datasets/bd-topo-r) |
+| IGN BD TOPO Express | Éditions plus fréquentes pour suivre les évolutions | À étudier | [IGN](https://geoservices.ign.fr/bdtopo) |
+| IGN BD TOPO Différentiel | Changements géométriques et attributaires entre éditions | À étudier | [IGN](https://geoservices.ign.fr/bdtopo) |
+| IGN BD ORTHO | Orthophotos aériennes RGB / infrarouge selon campagnes | À acquérir / traiter | [IGN](https://geoservices.ign.fr/bdortho) |
+| IGN RGE ALTI | Modèle numérique de terrain, relief et pentes | À acquérir / traiter | [IGN](https://geoservices.ign.fr/rgealti) |
+| IGN LiDAR HD | Nuages de points 3D, terrain, végétation, toitures et structures visibles selon couverture | Priorité haute, à acquérir | [IGN](https://geoservices.ign.fr/lidarhd) |
+| IGN BD FORÊT | Essences et peuplements forestiers | À étudier | [Catalogue IGN](https://geoservices.ign.fr/) |
+| IGN OCS GE / CoSIA | Occupation du sol détaillée : bâti, végétation, routes, sols artificialisés | À étudier, couverture variable | [Catalogue IGN](https://geoservices.ign.fr/) |
+| IGN ADMIN EXPRESS | Pays, régions, départements, communes et limites administratives | À acquérir | [Catalogue IGN](https://geoservices.ign.fr/) |
+| Plan IGN | Référence cartographique, noms et contrôle visuel | Service identifié | [Plan IGN](https://geoservices.ign.fr/planign) |
+| Géoplateforme WMTS | Orthophotos et couches raster IGN publiées en tuiles | Service identifié | [GetCapabilities](https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities) |
+| Géoplateforme WMS-Raster | Couches raster à la demande | Service identifié | [GetCapabilities](https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities) |
+| Géoplateforme WFS / vecteur / TMS | Objets et tuiles selon les produits diffusés | À configurer par produit | [Documentation](https://geoservices.ign.fr/documentation) |
+| BDNB | Attributs du parc immobilier, typologies et caractéristiques disponibles | À étudier | [BDNB](https://bdnb.io/) |
+| Base Adresse Nationale | Adresses, numéros, voies et points d'adresse | À acquérir | [API Adresse](https://adresse.data.gouv.fr/api-doc/adresse) |
+| Cadastre / PCI | Parcelles, sections et bâtiments cadastraux ; référence foncière, pas une vérité architecturale | À étudier | [Cadastre Etalab](https://cadastre.data.gouv.fr/) |
+| Transport.data.gouv.fr | Données de mobilité et transports publics | À compléter | [Portail transport](https://transport.data.gouv.fr/) |
+| Sandre / Hub'Eau | Cours d'eau, plans d'eau, bassins, stations et ouvrages selon jeux | À compléter | [Sandre](https://www.sandre.eaufrance.fr/) · [Hub'Eau](https://hubeau.eaufrance.fr/) |
+| Géorisques | Zones inondables, mouvements de terrain et autres aléas | À étudier, couche informative | [Géorisques](https://www.georisques.gouv.fr/) |
+| Météo-France | Modèles AROME / ARPEGE et produits radar selon accès | À étudier | [Portail API](https://portail-api.meteofrance.fr/) |
 
-## Règles d'import
+Les produits RGE concernés sont annoncés en Licence Ouverte pour les ressources concernées. Ne pas généraliser cette licence à tous les produits IGN : vérifier la fiche, le millésime et les conditions de chaque ressource.
 
-Chaque jeu importé doit avoir un manifeste avec : identifiant, éditeur, URL de source, date d'acquisition, date de publication, version, emprise, CRS, résolution, licence, attribution, droits de redistribution, usage commercial, transformations et empreinte du fichier. Ne pas importer une source si ces champs ne sont pas établis.
+## 2. Socle mondial et européen
 
-Aucun jeu national n'est actuellement embarqué dans le dépôt. La carte web consomme des tuiles distantes ; elle ne constitue pas un miroir complet des bases sources.
+| Source | Couverture / contenu | Utilisation prévue | État |
+|---|---|---|---|
+| OpenStreetMap | Monde : routes, bâtiments, chemins, adresses, POI, rails, eau, usages du sol | Réseau géographique mondial de base | Utilisé indirectement via le style actuel ; ingestion dédiée à faire |
+| Copernicus DEM GLO-30 / GLO-90 | Modèle numérique de surface mondial, résolution nominale 30 m / 90 m selon produit | Relief mondial de secours | À acquérir | 
+| Copernicus Land Monitoring Service | Occupation du sol, végétation, eau, imperméabilisation, mouvements du sol et variables de surface | Biomes et environnement | À étudier |
+| ESA WorldCover | Couverture terrestre mondiale 10 m, cartes 2020 et 2021 | Arbres, cultures, eau, bâti, herbe et autres classes | À acquérir |
+| Sentinel-2 | Imagerie optique multispectrale mondiale et répétée | Textures, végétation, changements | À étudier ; nuages et traitement nécessaires |
+| Sentinel-1 | Radar SAR, observation jour/nuit et par temps nuageux | Eau, humidité et changements | À étudier |
+| Landsat (USGS / NASA) | Archives optiques et thermiques mondiales | Historique et évolution | À étudier |
+| Natural Earth | Pays, frontières, villes, fleuves et côtes à petite échelle | Niveau global éloigné / fallback | À acquérir |
+| GEBCO | Bathymétrie mondiale des océans | Fonds marins et relief sous-marin | À étudier ; licence par édition à vérifier |
+| WorldPop | Estimations spatialisées de population | Densité d'ambiance agrégée, jamais individus | À étudier |
+| Copernicus Urban Atlas | Occupation du sol urbaine européenne et produits spécialisés, dont hauteurs de bâtiments dans certaines zones | Complément urbain européen | À étudier |
+| OpenAerialMap | Imagerie aérienne publiée par contributeurs, couverture variable | Complément visuel après contrôle des droits | À étudier |
+
+Références : [Copernicus DEM](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) · [CLMS](https://land.copernicus.eu/) · [Documentation CLMS](https://documentation.dataspace.copernicus.eu/Data/CopernicusServices/CLMS.html) · [ESA WorldCover](https://esa-worldcover.org/en/data-access) · [Copernicus Data Space](https://dataspace.copernicus.eu/) · [Natural Earth](https://www.naturalearthdata.com/) · [GEBCO](https://www.gebco.net/) · [OpenStreetMap](https://www.openstreetmap.org/).
+
+## 3. Images de rue et apparence réelle
+
+| Source | Apport | Règle |
+|---|---|---|
+| Mapillary | Photos de rue, séquences et métadonnées | Utiliser seulement les API et droits autorisés ; contrôler les droits sur images et dérivés |
+| KartaView | Photos de rue contributives | Vérifier API, licence et redistribution |
+| IGN / collectivités | Campagnes aériennes et parfois obliques locales | Contrôler droits et millésime |
+| Photogrammétrie / scans 3D publics | Maillages réels de sites ou bâtiments | Import uniquement si dérivés et redistribution permis |
+| Contributions communautaires | Photos, scans et corrections | Consentement, modération, provenance et licence obligatoires |
+
+Une orthophoto vue du dessus ne révèle pas les façades. Une empreinte et une hauteur ne décrivent pas un bâtiment complet. Les images de rue ne donnent pas automatiquement le droit de reconstruire, entraîner un modèle ou redistribuer un modèle 3D. Aucun scraping de Google Street View.
+
+## 4. Météo, atmosphère et environnement
+
+| Source | Variables / produits | Rôle | État |
+|---|---|---|---|
+| Open-Meteo Forecast API | Température, ressenti, humidité, pluie, neige, nuages, vent, code météo, prévisions horaires | Météo ponctuelle du prototype | Utilisée dans le panneau |
+| Météo-France | Modèles locaux et radar selon catalogue / accès | Météo France plus détaillée | À étudier |
+| Copernicus Atmosphere Monitoring Service (CAMS) | Aérosols, poussières, ozone et composition atmosphérique | Brume et qualité de l'air | À étudier |
+| NASA FIRMS | Détection satellite de feux actifs | Événements environnementaux horodatés | À étudier |
+| Copernicus Marine Service | Océan, vagues, courants et température de surface | Mer dynamique | À étudier |
+| Global Surface Water | Étendue et évolution historique de l'eau | Plans d'eau et contexte hydrologique | À étudier |
+| Stations météo ouvertes | Observations locales selon réseaux | Comparaison / correction des modèles | À étudier, qualité variable |
+
+Le panneau actuel Open-Meteo interroge le point situé au centre de la carte. Il ne constitue pas encore une couche météo 3D, une carte radar ou une simulation atmosphérique. Distinguer prévisions, observations et archives.
+
+## 5. Données temporelles et ambiance
+
+- Imagerie satellite multi-dates et archives aériennes : saisons, urbanisation, végétation et changements du littoral.
+- Historique OSM : changements cartographiques, sous réserve ODbL et des outils utilisés.
+- Données climatiques historiques et normales : saisons et climat, pas météo en direct.
+- Éclairage nocturne satellite (NASA Black Marble / VIIRS) : intensité agrégée à grande échelle, pas position exacte de chaque lampe.
+- Fuseaux horaires et calcul solaire : lever/coucher du soleil et durée du jour selon coordonnées et date.
+- Marées : hauteurs et horaires dans les zones couvertes.
+- Événements naturels : feux, inondations, tempêtes et séismes via flux fiables et horodatés.
+
+## 6. Déjà branché au prototype
+
+| Source | Fonction actuelle | Limites |
+|---|---|---|
+| OpenFreeMap Liberty | Style cartographique vectoriel dérivé d'OSM | Pas de base OSM auto-hébergée dans le projet |
+| MapLibre demo terrain | Relief de démonstration | Pas un fournisseur de production |
+| Photon / Komoot | Recherche géographique | Service distant, quotas à respecter |
+| Open-Meteo | Météo ponctuelle au centre de la caméra | Pas de radar ni météo volumétrique |
+| IGN WMTS / WMS-Raster | Services identifiés | Aucune couche IGN configurée dans le moteur actuel |
+
+## 7. Ordre d'intégration recommandé
+
+1. Référentiel : OSM régional + BD TOPO + ADMIN EXPRESS + BAN ; dédoublonner et documenter les conflits.
+2. Terrain : RGE ALTI et LiDAR HD en France ; Copernicus DEM en fallback mondial.
+3. Textures : BD ORTHO et Sentinel-2 / autres images autorisées, avec dates et pyramides multi-résolution.
+4. Occupation du sol : CoSIA / OCS GE / BD FORÊT en France ; WorldCover / CLMS en fallback mondial.
+5. Bâtiments : hauteurs, toitures et attributs BD TOPO / LiDAR ; BDNB pour enrichissement.
+6. Réseaux et eau : routes, ponts, tunnels, rails, rivières, lacs, côtes, ports.
+7. Météo et temps : grille météo, radar autorisé, cycle solaire, saisons, nuages et effets atmosphériques.
+8. Détails locaux : images de rue et maillages 3D dont les droits sont vérifiés.
+9. Monde vivant : population agrégée, éclairage nocturne, marées, événements et changements historiques.
+
+## 8. Vérifications obligatoires
+
+Pour chaque ressource, contrôler licence exacte/version, attribution, partage à l'identique, usage commercial, redistribution et droits sur dérivés ; couverture, résolution, précision horizontale/verticale, date et fréquence ; format, CRS, unités et datum vertical ; quotas, authentification, SLA et autorisation de cache/hébergement ; données personnelles, visages, plaques, propriétés privées et sécurité des infrastructures.
+
+Aucune source n'est « libre pour tout » par défaut. Les licences de plusieurs couches ne doivent pas être fusionnées sans analyse : une base combinée peut créer des obligations spécifiques.
+
+## Références officielles principales
+
+- [Catalogue RGE IGN](https://www.data.gouv.fr/datasets/referentiel-a-grande-echelle-rge)
+- [BD TOPO](https://geoservices.ign.fr/bdtopo)
+- [Données ouvertes IGN](https://www.ign.fr/institut/des-donnees-et-logiciels-ouverts-au-service-de-la-nation)
+- [Données géographiques data.gouv.fr](https://www.data.gouv.fr/pages/donnees-geographiques)
+- [Copernicus Land Monitoring Service](https://documentation.dataspace.copernicus.eu/Data/CopernicusServices/CLMS.html)
+- [ESA WorldCover — accès et licence](https://esa-worldcover.org/en/data-access)
+- [Copernicus DEM](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)

@@ -4,6 +4,9 @@ import { getSurfaceTexture } from "./materials.js";
 const groundTexture = getSurfaceTexture("grass");
 groundTexture.repeat.set(24, 24);
 groundTexture.anisotropy = 16;
+const groundBump = groundTexture.clone();
+groundBump.colorSpace = THREE.NoColorSpace;
+groundBump.needsUpdate = true;
 
 const API = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json";
 const RESOURCE = "ign_rge_alti_wld";
@@ -52,7 +55,7 @@ function makeTerrainMesh(tx, tz, elevations) {
   }
   geometry.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({
-    map: groundTexture, color: 0xffffff, roughness: 1, metalness: 0
+    map: groundTexture, bumpMap: groundBump, bumpScale: 0.16, color: 0xffffff, roughness: 1, metalness: 0
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(tx * CHUNK_SIZE, 0, tz * CHUNK_SIZE);

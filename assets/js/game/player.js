@@ -22,11 +22,12 @@ export function createPlayer(scene, camera, domElement, world) {
   const onKeyUp = event => { keys.delete(event.code); };
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("keyup", onKeyUp);
-  document.addEventListener("mousemove", event => {
+  const onMouseMove = event => {
     if (!isLocked) return;
     yaw.value -= event.movementX * 0.0022;
     pitch = THREE.MathUtils.clamp(pitch - event.movementY * 0.0018, -1.35, 1.2);
-  });
+  };
+  document.addEventListener("mousemove", onMouseMove);
   function update(dt) {
     const forward = new THREE.Vector3(-Math.sin(yaw.value), 0, -Math.cos(yaw.value));
     const right = new THREE.Vector3(Math.cos(yaw.value), 0, -Math.sin(yaw.value));
@@ -67,6 +68,16 @@ export function createPlayer(scene, camera, domElement, world) {
     position, update, get mode() { return mode; }, get isLocked() { return isLocked; },
     set isLocked(value) { isLocked = value; },
     toggleCamera() { mode = mode === "first" ? "third" : "first"; },
-    requestPointerLock() { domElement.requestPointerLock?.(); }
+    requestPointerLock() { domElement.requestPointerLock?.(); },
+    dispose() {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keyup", onKeyUp);
+      document.removeEventListener("mousemove", onMouseMove);
+      scene.remove(body);
+      torso.geometry.dispose();
+      torso.material.dispose();
+      head.geometry.dispose();
+      head.material.dispose();
+    }
   };
 }

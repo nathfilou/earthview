@@ -112,3 +112,14 @@ Ne jamais télécharger une archive complète sans connaître sa taille. Ne jama
 - [OGC Cloud Optimized GeoTIFF](https://www.ogc.org/standards/ogc-cloud-optimized-geotiff/)
 - [PMTiles](https://docs.protomaps.com/pmtiles/)
 - [OpenStreetMap — téléchargement des données](https://wiki.openstreetmap.org/wiki/Downloading_data)
+
+
+## Streaming côté joueur et limite réseau du VPS
+
+- Les tuiles cartographiques, le relief et les API météo/géographiques doivent être demandés directement par le navigateur au fournisseur lorsque ses conditions CORS, quotas et licences le permettent. Le VPS EarthView ne doit pas servir de proxy aux gros flux.
+- Ne jamais télécharger une dalle LiDAR complète pour simplement afficher une petite zone. Préférer COPC/HTTP Range si le fournisseur autorise et expose réellement les requêtes partielles ; sinon utiliser des dérivés raster WMTS/COG ou des tuiles 3D multi-LOD.
+- Le client ne garde que les données utiles à la vue courante. Annuler les requêtes obsolètes, limiter la concurrence, les points visibles, la résolution et le nombre de tuiles.
+- Les effets météo et l’éclairage solaire sont calculés en mémoire dans le navigateur. Ils ne nécessitent aucun pack d’assets permanent.
+- Le cache HTTP natif du navigateur reste sous le contrôle du navigateur et du fournisseur. Un futur cache applicatif IndexedDB devra être borné, versionné, évictable (LRU) et désactivable ; aucune copie hors ligne permanente par défaut.
+- Ne pas promettre que les ressources temporaires sont toutes supprimées à la fermeture : le cache HTTP standard peut survivre selon les règles du navigateur. Les ressources mémoire/canvas de l’application sont, elles, libérées à la fermeture de la page.
+- À environ 10 Mbit/s sur le VPS, le trafic des tuiles et données directement chargées par le joueur ne doit pas transiter par le VPS. Le débit du joueur et celui du fournisseur restent les limites réelles.

@@ -207,7 +207,8 @@ function buildScene(features, roads, world) {
   for (const { geometries, materials } of byMaterial.values()) {
     const geometry = mergeGeometries(geometries);
     if (!geometry) continue;
-    const mesh = new THREE.Mesh(geometry, materials);
+    const renderMaterials = getBuildingMaterials(materials.wall, materials.roof);
+    const mesh = new THREE.Mesh(geometry, renderMaterials);
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     mesh.receiveShadow = true;

@@ -5,7 +5,7 @@ export function createPlayer(scene, camera, domElement, world) {
   const velocity = new THREE.Vector3();
   const keys = new Set();
   const yaw = { value: Math.PI };
-  let pitch = 0.16;
+  let pitch = -0.28;
   let mode = "first";
   let isLocked = false;
   const body = new THREE.Group();

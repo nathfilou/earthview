@@ -76,7 +76,7 @@ Une orthophoto vue du dessus ne révèle pas les façades. Une empreinte et une 
 | Global Surface Water | Étendue et évolution historique de l'eau | Plans d'eau et contexte hydrologique | À étudier |
 | Stations météo ouvertes | Observations locales selon réseaux | Comparaison / correction des modèles | À étudier, qualité variable |
 
-Le panneau actuel Open-Meteo interroge le point situé au centre de la carte. Il ne constitue pas encore une couche météo 3D, une carte radar ou une simulation atmosphérique. Distinguer prévisions, observations et archives.
+Le panneau actuel Open-Meteo interroge le point situé au centre de la carte. Il ne constitue pas encore une couche météo 3D, une carte radar ou une simulation atmosphérique.\n\nLes fonds IGN sont chargés à la demande depuis les services WMTS : ils ne sont pas téléchargés sur le serveur et ne consomment donc pas de quota disque EarthView hors éventuels caches du navigateur ou du fournisseur. Distinguer prévisions, observations et archives.
 
 ## 5. Données temporelles et ambiance
 
@@ -96,7 +96,7 @@ Le panneau actuel Open-Meteo interroge le point situé au centre de la carte. Il
 | MapLibre demo terrain | Relief de démonstration | Pas un fournisseur de production |
 | Photon / Komoot | Recherche géographique | Service distant, quotas à respecter |
 | Open-Meteo | Météo ponctuelle au centre de la caméra | Pas de radar ni météo volumétrique |
-| IGN WMTS / WMS-Raster | Services identifiés | Aucune couche IGN configurée dans le moteur actuel |
+| IGN WMTS Plan IGN v2 | Fond topographique IGN sélectionnable dans l'interface | Intégré en flux WMTS, sans stockage local |\n| IGN WMTS BD ORTHO | Photographies aériennes sélectionnables dans l'interface | Intégré en flux WMTS, sans stockage local |\n| IGN WMTS Parcellaire Express | Parcelles cadastrales en surcouche activable | Intégré en flux WMTS, sans stockage local |\n| IGN ADMIN EXPRESS / API découpage administratif | Contour officiel du Pas-de-Calais | Limite GeoJSON affichée dans le prototype |\n| IGN BD TOPO GeoParquet / FlatGeobuf | Bâtiments, routes, hydrographie et équipements | Endpoint et formats identifiés ; import/traitement applicatif restant à faire |
 
 ## 7. Ordre d'intégration recommandé
 

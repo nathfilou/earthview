@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 const API = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json";
 const ORTHO_WMS = "https://data.geopf.fr/wms-r/wms";
+const { getSurfaceTexture } = await import("./materials.js");
 const RESOURCE = "ign_rge_alti_wld";
 const CHUNK_SIZE = 256;
 const GRID = 64;
@@ -25,9 +26,9 @@ function loadOrthophoto(tx, tz, state) {
   const latMax = ANCHOR.lat + (centerZ + CHUNK_SIZE / 2) / 111320;
   const params = new URLSearchParams({
     SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap",
-    LAYERS: "ORTHOIMAGERY.ORTHOPHOTOS", STYLES: "",
+    LAYERS: "HR.ORTHOIMAGERY.ORTHOPHOTOS", STYLES: "",
     CRS: "CRS:84", BBOX: [lonMin, latMin, lonMax, latMax].join(","),
-    WIDTH: "512", HEIGHT: "512", FORMAT: "image/jpeg"
+    WIDTH: "512", HEIGHT: "512", FORMAT: "image/jpeg", VERSION: "1.3.0"
   });
   const texture = new THREE.TextureLoader().load(
     ORTHO_WMS + "?" + params.toString(),
@@ -74,7 +75,7 @@ function makeTerrainMesh(tx, tz, elevations) {
   }
   geometry.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({
-    color: 0x81916a, roughness: 1, metalness: 0, flatShading: false
+    map: getSurfaceTexture("plaster"), color: 0xffffff, roughness: 1, metalness: 0, flatShading: false
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(tx * CHUNK_SIZE, 0, tz * CHUNK_SIZE);

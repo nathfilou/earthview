@@ -33,17 +33,19 @@ MapLibre est chargé depuis un CDN et les données viennent de services distants
 - Contrôles d'affichage du relief, des bâtiments et des routes.
 - Recherche via Photon (Komoot) et géolocalisation du navigateur.
 - URL partageable avec position, zoom, inclinaison et orientation.
+- Météo actuelle au centre de la carte : température, ressenti, vent, couverture nuageuse et précipitations. Actualisation après déplacement de la caméra.
 
 ## Données et limites
 Aucune base de données nationale n'est encore intégrée au dépôt. La couverture, les attributs et les détails dépendent d'OpenStreetMap et des fournisseurs. Les bâtiments 3D sont des extrusions de géométries cartographiques, pas des scans photogrammétriques ni des modèles d'intérieur. Le relief de démonstration est adapté au prototypage, pas à une production à grande échelle.
 
-Sources et attributions : OpenStreetMap contributors (ODbL), OpenFreeMap, MapLibre demo terrain, Photon/Komoot. Les attributions visibles dans la carte doivent rester activées. Respecter les politiques d'utilisation et limites de chaque service.
+Sources et attributions : OpenStreetMap contributors (ODbL), OpenFreeMap, MapLibre demo terrain, Photon/Komoot et Open-Meteo (CC BY 4.0). Les attributions visibles dans la carte doivent rester activées. Respecter les politiques d'utilisation et limites de chaque service.
 
 ## Feuille de route
-1. Pipeline d'import contrôlé des jeux IGN (BD TOPO, BD ORTHO, RGE ALTI, LiDAR HD) et OSM régional.
-2. Stockage PostGIS, tuiles vectorielles auto-hébergées et cache CDN.
-3. Maillage terrain haute résolution, textures aériennes licenciées et LOD.
-4. Façades réalistes via imagerie explicitement licenciée.
-5. Intérieurs procéduraux cohérents avec les empreintes et usages des bâtiments ; intérieurs réels uniquement avec des sources autorisées.
+1. Ajouter des couches météo spatiales (nuages, précipitations, radar) avec des fournisseurs et licences adaptés.
+2. Pipeline d'import contrôlé des jeux IGN (BD TOPO, BD ORTHO, RGE ALTI, LiDAR HD) et OSM régional.
+3. Stockage PostGIS, tuiles vectorielles auto-hébergées et cache CDN.
+4. Maillage terrain haute résolution, textures aériennes licenciées et LOD.
+5. Façades réalistes via imagerie explicitement licenciée.
+6. Intérieurs procéduraux cohérents avec les empreintes et usages des bâtiments ; intérieurs réels uniquement avec des sources autorisées.
 
 Voir docs/data-policy.md et docs/architecture.md.

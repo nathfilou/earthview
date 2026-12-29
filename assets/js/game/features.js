@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0012";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -196,7 +196,7 @@ function collectWindowMatrices(features, world) {
     const height = buildingHeight(properties);
     const usage = String(properties.usage_1 ?? properties.USAGE_1 ?? "").toLowerCase();
     if (usage.includes("industri") || usage.includes("hangar") || height < 3.6) continue;
-    const floors = Math.max(1, Math.min(8, Math.floor((height - 0.4) / 3)));
+    const floors = Math.max(1, Math.min(8, Math.floor(height / 3)));
     for (const polygon of polygonsOf(feature.geometry)) {
       const ring = polygon[0];
       if (!ring || ring.length < 4) continue;

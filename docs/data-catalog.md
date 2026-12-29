@@ -22,7 +22,7 @@ La France est la première zone de qualité maximale, mais le système doit êtr
 | Plan IGN | Référence cartographique, noms et contrôle visuel | WMTS actif | [Plan IGN](https://geoservices.ign.fr/planign) |
 | Géoplateforme WMTS | Orthophotos et couches raster IGN publiées en tuiles | Plan, BD ORTHO, cadastre et pentes actifs | [GetCapabilities](https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities) |
 | Géoplateforme WMS-Raster | Couches raster à la demande | Service identifié | [GetCapabilities](https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities) |
-| Géoplateforme WFS / vecteur / TMS | Objets et tuiles selon les produits diffusés | WFS BD TOPO actif pour 4 classes ; TMS à étudier | [Documentation](https://geoservices.ign.fr/documentation) |
+| Géoplateforme WFS / vecteur / TMS | Objets et tuiles selon les produits diffusés | WFS BD TOPO actif pour 5 classes ; TMS à étudier | [Documentation](https://geoservices.ign.fr/documentation) |
 | BDNB | Attributs du parc immobilier, typologies et caractéristiques disponibles | À étudier | [BDNB](https://bdnb.io/) |
 | Base Adresse Nationale | Adresses, numéros, voies et points d'adresse | API de recherche active en France ; Photon en secours mondial | [API Adresse](https://adresse.data.gouv.fr/api-doc/adresse) |
 | Cadastre / PCI | Parcelles, sections et bâtiments cadastraux ; référence foncière, pas une vérité architecturale | À étudier | [Cadastre Etalab](https://cadastre.data.gouv.fr/) |
@@ -135,7 +135,7 @@ Les intégrations ci-dessous sont des appels distants : elles ne téléchargent 
 |---|---|---|---|
 | BD TOPO bâtiments | WFS 2.0 `BDTOPO_V3:batiment` | Empreintes et extrusion 3D avec attribut `hauteur`, requête par BBOX | Chargement à partir du zoom 12 ; 1 800 objets max par requête |
 | BD TOPO routes | WFS 2.0 `BDTOPO_V3:troncon_de_route` | Réseau routier vectoriel à la demande | Pas encore de routage ni de trafic |
-| BD TOPO cours d'eau | WFS 2.0 `BDTOPO_V3:cours_d_eau` | Réseau hydrographique vectoriel | Affichage 2D |
+| BD TOPO cours d'eau | WFS 2.0 `BDTOPO_V3:cours_d_eau` et `BDTOPO_V3:plan_d_eau` | Réseau hydrographique vectoriel | Affichage 2D |
 | BD TOPO végétation | WFS 2.0 `BDTOPO_V3:zone_de_vegetation` | Polygones de végétation, activation manuelle | Pas encore de détail d'essences |
 | RGE ALTI | API altimétrie `resource=ign_rge_alti_wld` | Altitude ponctuelle au centre de la caméra | Ce n'est pas encore le MNT complet utilisé pour le terrain 3D |
 | IGN pentes | WMTS `ELEVATION.SLOPES` | Surcouche raster de pentes activable | Visualisation, pas géométrie de terrain |

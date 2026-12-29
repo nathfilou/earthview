@@ -197,7 +197,7 @@ function disposeGroup(group) {
 }
 
 export function createRealFeatures(scene, world) {
-  statusNode = document.getElementById("terrain-status");
+  statusNode = document.getElementById("city-status");
   let lastX = Infinity, lastZ = Infinity;
 
   async function update(position, force = false) {

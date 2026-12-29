@@ -187,8 +187,8 @@ Le moteur Three.js interroge désormais les couches IGN BD TOPO `BDTOPO_V3:batim
 
 Le relief reçoit également une texture aérienne BD ORTHO depuis le WMS IGN, demandée directement par le navigateur pour chaque chunk de terrain (256 m, image 512 × 512). Les textures sont libérées avec les chunks lorsqu’ils sortent du rayon de streaming ; elles ne sont pas stockées dans Git ni relayées par le VPS.
 
-- Emprise urbaine BD TOPO : environ 700 m de côté autour du joueur.
-- Rafraîchissement après environ 300 m de déplacement ; requêtes précédentes annulées.
+- Emprise urbaine BD TOPO : environ 440 m de côté autour du joueur (rayon de 220 m).
+- Rafraîchissement après environ 140 m de déplacement ; requêtes précédentes annulées.
 - Plafonds : 1 400 bâtiments et 900 tronçons routiers par requête.
 - Les géométries sont regroupées par matériau pour réduire les draw calls.
 - Les façades, ouvertures, toitures détaillées, végétation réelle et intérieurs restent à construire.

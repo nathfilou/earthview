@@ -40,7 +40,7 @@ function loadOrthophoto(tx, tz, state) {
   const lonMax = ANCHOR.lon + (centerX + CHUNK_SIZE / 2) / longitudeScale;
   const latMin = ANCHOR.lat + (centerZ - CHUNK_SIZE / 2) / 111320;
   const latMax = ANCHOR.lat + (centerZ + CHUNK_SIZE / 2) / 111320;
-  const layers = ["HR.ORTHOIMAGERY.ORTHOPHOTOS", "ORTHOIMAGERY.ORTHOPHOTOS"];
+  const layers = ["ORTHOIMAGERY.ORTHOPHOTOS", "HR.ORTHOIMAGERY.ORTHOPHOTOS"];
 
   function requestLayer(index) {
     if (index >= layers.length || chunks.get(tileKey(tx, tz)) !== state || !state.mesh) return;

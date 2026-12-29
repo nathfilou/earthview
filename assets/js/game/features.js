@@ -5,7 +5,9 @@ const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
 const RADIUS = 220;
 const MAX_BUILDINGS = 1400;
-const MAX_ROADS = 900;
+const MAX_ROADS = 1200;
+const MAX_VEGETATION = 700;
+const MAX_WATER = 250;
 const REFRESH_DISTANCE = 140;
 
 let activeKey = "";
@@ -119,12 +121,86 @@ function makeBuildingGeometry(feature, world) {
 }
 
 function roadWidth(properties) {
-  const nature = String(properties.nature ?? properties.NATURE ?? properties.type_de_route ?? properties.TYPE_DE_ROUTE ?? "").toLowerCase();
-  if (nature.includes("autoroute") || nature.includes("quasi")) return 9;
+  const measured = Number(properties.largeur_de_chaussee ?? properties.LARGEUR_DE_CHAUSSEE);
+  if (Number.isFinite(measured) && measured >= 1.5 && measured <= 35) return measured;
+  const nature = String(properties.nature ?? properties.NATURE ?? "").toLowerCase();
+  if (nature.includes("autoroute")) return 11;
+  if (nature.includes("quasi")) return 8;
   if (nature.includes("nationale") || nature.includes("départementale")) return 7;
-  if (nature.includes("chemin") || nature.includes("piste")) return 2.2;
-  if (nature.includes("sentier")) return 1.1;
-  return 4.8;
+  if (nature.includes("chemin") || nature.includes("piste")) return 2.8;
+  if (nature.includes("sentier")) return 1.2;
+  return 4.2;
+}
+
+function areaColor(properties, water = false) {
+  if (water) return 0x477f91;
+  const nature = String(properties.nature ?? properties.NATURE ?? "").toLowerCase();
+  if (nature.includes("forêt") || nature.includes("foret") || nature.includes("bois") || nature.includes("arbor")) return 0x294b32;
+  if (nature.includes("haie")) return 0x3c6038;
+  if (nature.includes("lande")) return 0x68734a;
+  if (nature.includes("vigne") || nature.includes("verger")) return 0x647747;
+  return 0x71834d;
+}
+
+function makeAreaGeometry(feature, world, offset = 0.16) {
+  const geometries = [];
+  for (const polygon of polygonsOf(feature.geometry)) {
+    const outer = polygon[0];
+    if (!outer || outer.length < 4) continue;
+    const points = outer.map(toLocal);
+    const shape = new THREE.Shape();
+    shape.moveTo(points[0].x, -points[0].z);
+    for (let i = 1; i < points.length; i++) shape.lineTo(points[i].x, -points[i].z);
+    shape.closePath();
+    for (const hole of polygon.slice(1)) {
+      if (!hole || hole.length < 4) continue;
+      const ring = hole.map(toLocal);
+      const path = new THREE.Path();
+      path.moveTo(ring[0].x, -ring[0].z);
+      for (let i = 1; i < ring.length; i++) path.lineTo(ring[i].x, -ring[i].z);
+      path.closePath();
+      shape.holes.push(path);
+    }
+    const geometry = new THREE.ShapeGeometry(shape);
+    geometry.rotateX(-Math.PI / 2);
+    const position = geometry.attributes.position;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), z = position.getZ(i);
+      position.setY(i, world.heightAt(x, z) + offset);
+    }
+    geometry.computeVertexNormals();
+    geometries.push(geometry);
+  }
+  return geometries;
+}
+
+function makeWaterLineGeometry(feature, world) {
+  const positions = [], uvs = [], indices = [];
+  const properties = feature.properties || {};
+  const measured = Number(properties.largeur ?? properties.LARGEUR);
+  const width = Number.isFinite(measured) && measured > 0 ? Math.min(24, Math.max(1.5, measured)) : 2.5;
+  for (const line of linesOf(feature.geometry)) {
+    for (let i = 1; i < line.length; i++) {
+      const a = toLocal(line[i - 1]), b = toLocal(line[i]);
+      const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
+      if (length < 0.5 || length > 500) continue;
+      const nx = -dz / length * width / 2, nz = dx / length * width / 2;
+      const start = positions.length / 3;
+      positions.push(a.x + nx, world.heightAt(a.x, a.z) + 0.2, a.z + nz,
+        a.x - nx, world.heightAt(a.x, a.z) + 0.2, a.z - nz,
+        b.x + nx, world.heightAt(b.x, b.z) + 0.2, b.z + nz,
+        b.x - nx, world.heightAt(b.x, b.z) + 0.2, b.z - nz);
+      uvs.push(0,0,0,1,length/8,0,length/8,1);
+      indices.push(start,start+2,start+1,start+2,start+3,start+1);
+    }
+  }
+  if (!positions.length) return null;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 function makeRoadGeometry(feature, world) {
@@ -157,7 +233,7 @@ function makeRoadGeometry(feature, world) {
   return geometry;
 }
 
-function mergeGeometries(geometries) {
+function mergeGeometries(geometries, rebuildBuildingUVs = false) {
   const positions = [], normals = [], uvs = [], indices = [], groups = [];
   let offset = 0;
   for (const source of geometries) {
@@ -184,26 +260,28 @@ function mergeGeometries(geometries) {
   const merged = new THREE.BufferGeometry();
   merged.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   merged.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  const uvValues = new Float32Array(positions.length / 3 * 2);
-  for (let i = 0; i < positions.length / 3; i++) {
-    const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
-    const nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
-    if (Math.abs(ny) > 0.7) {
-      uvValues[i * 2] = x / 7;
-      uvValues[i * 2 + 1] = z / 7;
-    } else {
-      uvValues[i * 2] = (Math.abs(nx) > Math.abs(nz) ? z : x) / 7;
-      uvValues[i * 2 + 1] = y / 4;
+  if (rebuildBuildingUVs) {
+    const uvValues = new Float32Array(positions.length / 3 * 2);
+    for (let i = 0; i < positions.length / 3; i++) {
+      const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
+      const nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
+      if (Math.abs(ny) > 0.7) {
+        uvValues[i * 2] = x / 5;
+        uvValues[i * 2 + 1] = z / 5;
+      } else {
+        uvValues[i * 2] = (Math.abs(nx) > Math.abs(nz) ? z : x) / 5;
+        uvValues[i * 2 + 1] = y / 3;
+      }
     }
+    merged.setAttribute("uv", new THREE.Float32BufferAttribute(uvValues, 2));
   }
-  merged.setAttribute("uv", new THREE.Float32BufferAttribute(uvValues, 2));
   merged.setIndex(indices);
   for (const part of groups) merged.addGroup(part.start, part.count, part.materialIndex);
   merged.computeBoundingSphere();
   return merged;
 }
 
-function buildScene(features, roads, world) {
+function buildScene(features, roads, vegetation, water, streams, world) {
   const group = new THREE.Group(), byMaterial = new Map();
   for (const feature of features) {
     const result = makeBuildingGeometry(feature, world);
@@ -211,7 +289,7 @@ function buildScene(features, roads, world) {
     byMaterial.get(result.materialKey).geometries.push(...result.geometries);
   }
   for (const { geometries, materials } of byMaterial.values()) {
-    const geometry = mergeGeometries(geometries);
+    const geometry = mergeGeometries(geometries, true);
     if (!geometry) continue;
     const renderMaterials = getBuildingMaterials(materials.wall, materials.roof);
     const mesh = new THREE.Mesh(geometry, renderMaterials);
@@ -220,6 +298,38 @@ function buildScene(features, roads, world) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
+  const landGroups = new Map();
+  for (const feature of vegetation) {
+    const color = areaColor(feature.properties || {});
+    if (!landGroups.has(color)) landGroups.set(color, []);
+    landGroups.get(color).push(...makeAreaGeometry(feature, world, 0.13));
+  }
+  for (const [color, geometries] of landGroups) {
+    const geometry = mergeGeometries(geometries);
+    if (!geometry) continue;
+    const material = new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0 });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+
+  const waterGeometries = [];
+  for (const feature of water) waterGeometries.push(...makeAreaGeometry(feature, world, 0.22));
+  for (const feature of streams) {
+    const geometry = makeWaterLineGeometry(feature, world);
+    if (geometry) waterGeometries.push(geometry);
+  }
+  const waterGeometry = mergeGeometries(waterGeometries);
+  if (waterGeometry) {
+    const waterMesh = new THREE.Mesh(waterGeometry, new THREE.MeshStandardMaterial({
+      color: 0x4d91a8, roughness: 0.22, metalness: 0.08, transparent: true, opacity: 0.94,
+      side: THREE.DoubleSide
+    }));
+    waterMesh.frustumCulled = false;
+    group.add(waterMesh);
+  }
+
   const roadGeometry = mergeGeometries(roads.map(f => makeRoadGeometry(f, world)).filter(Boolean));
   if (roadGeometry) {
     const road = new THREE.Mesh(roadGeometry, getRoadMaterial());
@@ -261,14 +371,17 @@ export function createRealFeatures(scene, world) {
     if (controller) controller.abort();
     controller = new AbortController();
     const signal = controller.signal;
-    if (statusNode) statusNode.textContent = "Chargement des bâtiments et routes IGN…";
+    if (statusNode) statusNode.textContent = "Chargement des bâtiments, routes, végétation et eau IGN…";
     try {
-      const [buildings, roads] = await Promise.all([
+      const [buildings, roads, vegetation, water, streams] = await Promise.all([
         fetchLayer("BDTOPO_V3:batiment", bbox, MAX_BUILDINGS, signal),
-        fetchLayer("BDTOPO_V3:troncon_de_route", bbox, MAX_ROADS, signal)
+        fetchLayer("BDTOPO_V3:troncon_de_route", bbox, MAX_ROADS, signal),
+        fetchLayer("BDTOPO_V3:zone_de_vegetation", bbox, MAX_VEGETATION, signal),
+        fetchLayer("BDTOPO_V3:surface_hydrographique", bbox, MAX_WATER, signal),
+        fetchLayer("BDTOPO_V3:cours_d_eau", bbox, 500, signal)
       ]);
       if (signal.aborted || key !== activeKey) return;
-      const next = buildScene(buildings, roads, world);
+      const next = buildScene(buildings, roads, vegetation, water, streams, world);
       scene.add(next);
       const previous = root;
       root = next;
@@ -276,7 +389,7 @@ export function createRealFeatures(scene, world) {
       lastX = position.x; lastZ = position.z;
       retryAfter = 0;
       if (statusNode) statusNode.textContent =
-        "BD TOPO IGN · " + buildings.length + " bâtiments · " + roads.length + " tronçons routiers";
+        "IGN BD TOPO · " + buildings.length + " bâtiments · " + roads.length + " routes · " + vegetation.length + " zones végétales · " + (water.length + streams.length) + " éléments d’eau";
     } catch (error) {
       if (error.name === "AbortError") return;
       retryAfter = Date.now() + 5000;

@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { createMap } from "./map.js";
-import { setTerrain, setBuildings, setRoads, addPilotBoundary, addIgnBasemaps, setBasemap } from "./layers.js";
+import { setTerrain, setBuildings, setRoads, addPilotBoundary, addIgnBasemaps, setBasemap, setCadastre } from "./layers.js";
 import { setupControls } from "./controls.js";
 import { setupSearch } from "./search.js";
 import { updateWeather } from "./weather.js";
@@ -30,6 +30,8 @@ async function loadPilotArea(map) {
 }
 function setupBasemapControls(map) {
   const buttons = [...document.querySelectorAll("[data-map-style]")];
+  const cadastre = $("cadastre-toggle");
+  cadastre.addEventListener("change", () => setCadastre(map, cadastre.checked));
   for (const button of buttons) button.addEventListener("click", () => {
     const mode = button.dataset.mapStyle;
     setBasemap(map, mode);

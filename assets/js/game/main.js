@@ -1,9 +1,9 @@
 import * as THREE from "three";
-const BUILD_NUMBER = "0016";
-import { createWorld } from "./world.js?build=0016";
-import { createPlayer } from "./player.js?build=0016";
-import { createRealFeatures } from "./features.js?build=0016";
-import { createWeather } from "./weather.js?build=0016";
+const BUILD_NUMBER = "0017";
+import { createWorld } from "./world.js?build=0017";
+import { createPlayer } from "./player.js?build=0017";
+import { createRealFeatures } from "./features.js?build=0017";
+import { createWeather } from "./weather.js?build=0017";
 
 const $ = id => document.getElementById(id);
 const status = $("game-status");
@@ -15,9 +15,11 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.autoUpdate = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = true;
+renderer.info.autoReset = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.08;
 $("game").prepend(renderer.domElement);
 
 const scene = new THREE.Scene();

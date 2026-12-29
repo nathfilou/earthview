@@ -378,7 +378,7 @@ export function createRealFeatures(scene, world) {
         fetchLayer("BDTOPO_V3:troncon_de_route", bbox, MAX_ROADS, signal),
         fetchLayer("BDTOPO_V3:zone_de_vegetation", bbox, MAX_VEGETATION, signal),
         fetchLayer("BDTOPO_V3:surface_hydrographique", bbox, MAX_WATER, signal),
-        fetchLayer("BDTOPO_V3:cours_d_eau", bbox, 500, signal)
+        fetchLayer("BDTOPO_V3:troncon_hydrographique", bbox, 500, signal)
       ]);
       if (signal.aborted || key !== activeKey) return;
       const next = buildScene(buildings, roads, vegetation, water, streams, world);

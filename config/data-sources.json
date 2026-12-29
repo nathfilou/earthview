@@ -8,7 +8,7 @@
       "name": "Contour administratif Pas-de-Calais",
       "provider": "IGN / API Découpage administratif",
       "format": "GeoJSON",
-      "integration": "active",
+      "integration": "catalogued-not-integrated",
       "mode": "requête distante",
       "localStorageBytes": 0
     },
@@ -17,7 +17,7 @@
       "name": "Plan IGN v2",
       "provider": "IGN Géoplateforme",
       "format": "WMTS raster",
-      "integration": "active",
+      "integration": "catalogued-not-integrated",
       "mode": "tuiles distantes",
       "localStorageBytes": 0,
       "layer": "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2"
@@ -26,9 +26,9 @@
       "id": "ign-ortho",
       "name": "BD ORTHO",
       "provider": "IGN Géoplateforme",
-      "format": "WMTS raster",
+      "format": "WMS raster",
       "integration": "active",
-      "mode": "tuiles distantes",
+      "mode": "orthophotos WMS directes au navigateur par chunk ; couche haute résolution puis repli standard",
       "localStorageBytes": 0,
       "layer": "ORTHOIMAGERY.ORTHOPHOTOS"
     },
@@ -37,7 +37,7 @@
       "name": "Parcellaire cadastral",
       "provider": "IGN Géoplateforme",
       "format": "WMTS raster",
-      "integration": "active",
+      "integration": "catalogued-not-integrated",
       "mode": "tuiles distantes à la demande",
       "localStorageBytes": 0,
       "layer": "CADASTRALPARCELS.PARCELLAIRE_EXPRESS"
@@ -47,7 +47,7 @@
       "name": "Pentes IGN",
       "provider": "IGN Géoplateforme",
       "format": "WMTS raster",
-      "integration": "active",
+      "integration": "catalogued-not-integrated",
       "mode": "surcouche raster à la demande",
       "localStorageBytes": 0,
       "layer": "ELEVATION.SLOPES"
@@ -58,7 +58,7 @@
       "provider": "IGN Géoplateforme",
       "format": "WFS 2.0 GeoJSON",
       "integration": "prototype-client",
-      "mode": "WFS GeoJSON par emprise de 700 m autour du joueur ; extrusion 3D ; plafond 1400 objets par requête",
+      "mode": "WFS GeoJSON par emprise carrée de 440 m autour du joueur ; extrusion 3D ; plafond 1400 objets par requête",
       "localStorageBytes": 0,
       "layer": "BDTOPO_V3:batiment"
     },
@@ -68,7 +68,7 @@
       "provider": "IGN Géoplateforme",
       "format": "WFS 2.0 GeoJSON",
       "integration": "prototype-client",
-      "mode": "WFS GeoJSON par emprise de 700 m autour du joueur ; rubans 3D ; plafond 900 tronçons par requête",
+      "mode": "WFS GeoJSON par emprise carrée de 440 m autour du joueur ; rubans 3D ; plafond 900 tronçons par requête",
       "localStorageBytes": 0,
       "layer": "BDTOPO_V3:troncon_de_route"
     },
@@ -117,7 +117,7 @@
       "name": "OpenStreetMap via OpenFreeMap",
       "provider": "OpenStreetMap / OpenFreeMap",
       "format": "tuiles vectorielles",
-      "integration": "active",
+      "integration": "catalogued-not-integrated",
       "mode": "tuiles distantes",
       "localStorageBytes": 0
     },
@@ -126,7 +126,7 @@
       "name": "Météo actuelle ponctuelle",
       "provider": "Open-Meteo",
       "format": "JSON API",
-      "integration": "active",
+      "integration": "catalogued-not-integrated",
       "mode": "API distante avec cache mémoire court",
       "localStorageBytes": 0
     },
@@ -135,7 +135,7 @@
       "name": "Géocodage Photon",
       "provider": "Komoot",
       "format": "JSON API",
-      "integration": "active",
+      "integration": "catalogued-not-integrated",
       "mode": "recherche mondiale de secours si BAN ne retourne rien",
       "localStorageBytes": 0
     },
@@ -184,7 +184,7 @@
       "name": "Base Adresse Nationale",
       "provider": "IGN Géoplateforme / Base Adresse Nationale",
       "format": "API / fichiers",
-      "integration": "active-limited",
+      "integration": "catalogued-not-integrated",
       "mode": "https://data.geopf.fr/geocodage/search/ en priorité pour la France ; Photon en secours mondial"
     },
     {

@@ -51,8 +51,8 @@ function makeTerrainMesh(tx, tz, elevations) {
     position.setY(i, Number.isFinite(altitude) ? altitude - baseAltitude : 0);
   }
   geometry.computeVertexNormals();
-  const material = new THREE.MeshBasicMaterial({
-    map: getSurfaceTexture("grass"), color: 0xffffff, fog: true, toneMapped: false
+  const material = new THREE.MeshStandardMaterial({
+    map: groundTexture, color: 0xffffff, roughness: 1, metalness: 0
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(tx * CHUNK_SIZE, 0, tz * CHUNK_SIZE);

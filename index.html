@@ -1,86 +1,47 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101820"><meta name="description" content="EarthView — exploration 3D de la Terre.">
-  <title>EarthView — Explorer la Terre</title>
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="EarthView — un jeu d'exploration 3D du monde réel.">
+  <title>EarthView — World Explorer</title>
   <link rel="stylesheet" href="assets/css/style.css">
-  <script defer src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
-  <script type="module" src="assets/js/main.js"></script>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js" } }
+  </script>
+  <script type="module" src="assets/js/game/main.js"></script>
 </head>
 <body>
-<div id="app">
-  <div id="map" aria-label="Carte 3D interactive du monde"></div>
-  <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">E</span><span>EARTHVIEW<small>WORLD EXPLORER</small></span></a>
-    <form id="search-form" class="search"><span>⌕</span><input id="search-input" type="search" placeholder="Rechercher une ville, une adresse…" autocomplete="off"><button>Explorer</button></form>
-    <div class="top-actions"><button id="locate" class="icon-button" title="Me localiser">◎</button><button id="reset" class="icon-button" title="Revenir au Pas-de-Calais">⌂</button></div>
-  </header>
-  <aside class="left-panel">
-    <div class="panel-heading">EXPLORATION <span class="live-dot"></span></div>
-    <div class="place-card"><div class="eyebrow">POSITION ACTUELLE</div><strong id="place-name">Pas-de-Calais (62)</strong><span id="place-coords">50.4800° N · 2.2800° E</span><div class="pilot-meta"><b id="pilot-name">Pas-de-Calais · 62</b><span id="pilot-region">Hauts-de-France · France</span><span id="pilot-boundary-status">Chargement de la limite officielle…</span></div></div>
-    <div class="panel-section"><div class="section-title">FONDS CARTOGRAPHIQUES</div><div class="basemap-switch" role="group" aria-label="Fond cartographique"><button type="button" data-map-style="osm" aria-pressed="true">OSM</button><button type="button" data-map-style="plan" aria-pressed="false">Plan IGN</button><button type="button" data-map-style="ortho" aria-pressed="false">Orthophoto</button></div><div class="section-title">AFFICHAGE 3D</div>
-      <label class="toggle-row">Relief 3D<input id="terrain-toggle" type="checkbox" checked><b></b></label>
-      <label class="toggle-row">Bâtiments 3D<input id="buildings-toggle" type="checkbox" checked><b></b></label>
-      <label class="toggle-row">Routes<input id="roads-toggle" type="checkbox" checked><b></b></label>
-      <label class="toggle-row">Parcelles cadastrales<input id="cadastre-toggle" type="checkbox><b></b></label>
-      <label class="toggle-row">Pentes IGN<input id="slope-toggle" type="checkbox"><b></b></label>
-      <div class="section-title">DONNÉES IGN DÉTAILLÉES · ZOOM 12+</div>
-      <label class="toggle-row">Bâtiments BD TOPO 3D<input id="bdtopo-buildings-toggle" type="checkbox" checked><b></b></label>
-      <label class="toggle-row">Routes BD TOPO<input id="bdtopo-roads-toggle" type="checkbox" checked><b></b></label>
-      <label class="toggle-row">Cours d’eau<input id="hydro-toggle" type="checkbox" checked><b></b></label>
-      <label class="toggle-row">Végétation / forêts<input id="vegetation-toggle" type="checkbox"><b></b></label>
-    </div>
-    <section class="environment-card" aria-label="Heure et éclairage solaire">
-      <div class="section-title">TEMPS RÉEL · POSITION ACTUELLE</div>
-      <div class="environment-clock" id="world-clock">--:--:--</div>
-      <div class="environment-sun" id="sun-state">Calcul de la position du soleil…</div>
-      <label class="toggle-row">Effets météo visuels<input id="weather-effects-toggle" type="checkbox" checked><b></b></label>
-      <span class="weather-updated">Fuseau horaire du lieu · éclairage solaire calculé selon les coordonnées</span>
+  <main id="game">
+    <div id="game-canvas-wrap"></div>
+    <header class="game-topbar">
+      <a class="brand" href="#"><span class="brand-mark">E</span><span>EARTHVIEW<small>WORLD EXPLORER</small></span></a>
+      <div class="location-pill"><span class="live-dot"></span><span id="location-label">Initialisation du monde…</span></div>
+      <button id="camera-mode" class="ui-button">Vue : première personne</button>
+    </header>
+    <aside class="game-hud">
+      <div class="hud-label">POSITION DU JOUEUR</div>
+      <strong id="player-coords">50.48000° N · 2.28000° E</strong>
+      <div class="hud-divider"></div>
+      <div class="hud-label">HEURE LOCALE</div>
+      <strong id="world-clock">--:--:--</strong>
+      <span id="day-phase" class="phase-label">Chargement…</span>
+      <div class="hud-divider"></div>
+      <div class="hud-label">ZONE DE TEST</div>
+      <span class="hud-note">Pas-de-Calais · Hauts-de-France</span>
+    </aside>
+    <div class="crosshair" aria-hidden="true"></div>
+    <section class="start-overlay">
+      <div class="start-card">
+        <div class="start-eyebrow">EARTHVIEW · PROTOTYPE JOUABLE</div>
+        <h1>Le monde est<br><em>à explorer.</em></h1>
+        <p>Déplace-toi librement dans ce premier terrain de test.</p>
+        <button id="start-game" class="start-button">Entrer dans le monde</button>
+        <div class="controls-hint"><span>W A S D</span> Se déplacer <span>SOURIS</span> Regarder <span>SHIFT</span> Courir <span>ESC</span> Libérer la souris</div>
+      </div>
     </section>
-    <section class="weather-card" aria-label="Météo au centre de la carte">
-      <div class="section-title">MÉTÉO LOCALE · CENTRE DE LA CARTE</div>
-      <div class="weather-main"><span id="weather-icon" class="weather-icon">🌡</span><div><div id="weather-temp" class="weather-temp">—°</div><div id="weather-description" class="weather-description">Chargement de la météo…</div></div></div>
-      <div class="weather-grid">
-        <div class="weather-metric"><span>Ressenti</span><strong id="weather-feels">—°</strong></div>
-        <div class="weather-metric"><span>Vent</span><strong id="weather-wind">— km/h</strong></div>
-        <div class="weather-metric"><span>Nuages</span><strong id="weather-clouds">—%</strong></div>
-        <div class="weather-metric"><span>Précipitations</span><strong id="weather-rain">— mm</strong></div>
-      </div>
-      <span id="weather-updated" class="weather-updated">En attente des données météo…</span>
-      <span class="weather-source">Source : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></span>
-    </section>
-    <div class="panel-section"><div class="section-title">DONNÉES DU SECTEUR</div><div class="data-row"><span>Limite</span><strong id="data-admin">En chargement…</strong></div><div class="data-row"><span>Fond actif</span><strong id="map-source">OpenStreetMap</strong></div><div class="data-row"><span>Relief 3D</span><strong>Démo MapLibre</strong></div><div class="data-row"><span>Bâtiments</span><strong>Empreintes OSM</strong></div><div class="data-row"><span>IGN Plan / Ortho</span><strong>Flux WMTS actifs</strong></div><div class="data-row"><span>Cadastre</span><strong>Flux WMTS actif</strong></div><div class="data-row"><span>BD TOPO</span><strong id="data-bdtopo">En attente du zoom 12+</strong></div><div class="data-row"><span>Altitude RGE ALTI</span><strong id="data-elevation">En chargement…</strong></div></div>
-    <details class="source-catalog">
-      <summary>Catalogue des données du Pas-de-Calais</summary>
-      <div class="catalog-group"><b>Disponibles dans la carte</b>
-        <div><span>Contour administratif 62</span><em class="state-on">En direct</em></div>
-        <div><span>OpenStreetMap</span><em class="state-on">En direct</em></div>
-        <div><span>Plan IGN v2</span><em class="state-on">WMTS</em></div>
-        <div><span>BD ORTHO</span><em class="state-on">WMTS</em></div>
-        <div><span>Parcelles cadastrales</span><em class="state-on">WMTS</em></div>
-        <div><span>Pentes IGN</span><em class="state-on">WMTS</em></div>
-        <div><span>Météo Open-Meteo</span><em class="state-on">API</em></div>
-        <div><span>Adresses BAN + Photon</span><em class="state-on">API</em></div>
-        <div><span>BD TOPO · bâtiments / routes / eau / végétation</span><em class="state-on">WFS 2.0 à la demande</em></div>
-        <div><span>RGE ALTI · altitude du centre</span><em class="state-on">API ponctuelle</em></div>
-      </div>
-      <div class="catalog-group"><b>À intégrer au moteur 3D</b>
-        
-        <div><span>RGE ALTI · terrain précis</span><em class="state-wait">À traiter</em></div>
-        <div><span>LiDAR HD · nuages 3D</span><em class="state-wait">À sélectionner</em></div>
-        <div><span>BD FORÊT · essences</span><em class="state-wait">À étudier</em></div>
-        <div><span>CoSIA / OCS GE · occupation du sol</span><em class="state-wait">À étudier</em></div>
-        <div><span>BDNB · attributs bâtiments</span><em class="state-wait">À étudier</em></div>
-        
-        <div><span>Géorisques · aléas</span><em class="state-wait">À intégrer</em></div>
-      </div>
-    </details>
-    <div class="panel-foot"><span class="live-dot"></span><span id="status">Connexion aux données…</span></div>
-  </aside>
-  <div class="map-hint">GLISSER POUR TOURNER · MOLETTE POUR ZOOMER · CLIC DROIT POUR INCLINER</div>
-  <div id="toast" class="toast" role="status"></div>
-</div>
+    <div id="game-status" class="game-status">Préparation du moteur 3D…</div>
+  </main>
 </body>
 </html>

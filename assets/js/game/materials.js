@@ -130,8 +130,8 @@ export function getBuildingMaterials(wallKind, roofKind) {
   const wall = getSurfaceTexture(wallKind);
   const roof = getSurfaceTexture(roofKind);
   return [
-    new THREE.MeshStandardMaterial({ map: roof, roughness: 0.94, metalness: 0.02 }),
-    new THREE.MeshStandardMaterial({ map: wall, roughness: 0.96, metalness: 0 })
+    new THREE.MeshStandardMaterial({ map: roof, roughness: 0.94, metalness: 0.02, side: THREE.DoubleSide, emissive: 0x171717 }),
+    new THREE.MeshStandardMaterial({ map: wall, roughness: 0.96, metalness: 0, side: THREE.DoubleSide, emissive: 0x171717 })
   ];
 }
 

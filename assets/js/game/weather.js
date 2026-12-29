@@ -113,6 +113,7 @@ export function createWeather(scene) {
 
   return {
     update,
+    get current() { return weather; },
     dispose() {
       disposed = true;
       scene.remove(precipitation);

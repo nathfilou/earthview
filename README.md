@@ -51,9 +51,9 @@ Le VPS dispose d'environ 10 Mbit/s : ne pas l'utiliser comme proxy pour les orth
 ## Étapes à venir
 
 - Ajouter le fallback mondial Copernicus DEM et améliorer la résolution adaptative du relief.
-- Ajouter le streaming de chunks, le LOD et la libération des ressources hors champ.
-- Améliorer le rendu architectural (toitures/façades), ajouter végétation réelle et collisions.
-- Ajouter collisions, gravité, interaction et exploration des intérieurs.
+- Étendre le streaming aux chunks de bâtiments, routes, eau et végétation ; ajouter LOD et cache borné.
+- Améliorer le rendu architectural (toitures/façades), ajouter végétation réelle, collisions, gravité et interactions.
+- Construire des intérieurs explorables sans les présenter comme des données réelles si leur géométrie est simulée.
 - Ajouter une météo 3D et un environnement dynamique crédibles.
 - Mesurer FPS, mémoire GPU, RAM, stockage cache et débit réseau sur la machine cible.
 

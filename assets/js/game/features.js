@@ -120,6 +120,102 @@ function makeBuildingGeometry(feature, world) {
   return { geometries, materialKey: materials.wall + "|" + materials.roof, materials };
 }
 
+function collectWindowMatrices(features, world) {
+  const frames = [], glass = [];
+  for (const feature of features) {
+    const properties = feature.properties || {};
+    const height = buildingHeight(properties);
+    const usage = String(properties.usage_1 ?? properties.USAGE_1 ?? "").toLowerCase();
+    if (usage.includes("industri") || usage.includes("hangar") || height < 3.2) continue;
+    const floors = Math.max(1, Math.min(7, Math.floor(height / 3)));
+    for (const polygon of polygonsOf(feature.geometry)) {
+      const ring = polygon[0];
+      if (!ring || ring.length < 4) continue;
+      const points = ring.map(toLocal);
+      let area = 0;
+      for (let i = 0; i < points.length - 1; i++) area += points[i].x * points[i + 1].z - points[i + 1].x * points[i].z;
+      const orientation = area >= 0 ? 1 : -1;
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
+        if (length < 4.2 || length > 80) continue;
+        const tangent = new THREE.Vector3(dx / length, 0, dz / length);
+        const normal = new THREE.Vector3(dz / length * orientation, 0, -dx / length * orientation);
+        const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), tangent);
+        const count = Math.max(1, Math.floor((length - 1.4) / 3.8));
+        const spacing = length / (count + 1);
+        for (let floor = 0; floor < floors; floor++) {
+          const y = world.heightAt((a.x + b.x) * 0.5, (a.z + b.z) * 0.5) + 1.15 + floor * 3.05;
+          if (y > height + world.heightAt((a.x + b.x) * 0.5, (a.z + b.z) * 0.5) - 0.45) continue;
+          for (let n = 1; n <= count; n++) {
+            const distance = spacing * n;
+            const center = new THREE.Vector3(a.x + tangent.x * distance, y, a.z + tangent.z * distance).addScaledVector(normal, 0.11);
+            const frameScale = new THREE.Vector3(1.28, 1.58, 0.16);
+            const glassScale = new THREE.Vector3(1.02, 1.27, 0.07);
+            const framePosition = center.clone();
+            const glassPosition = center.clone().addScaledVector(normal, 0.105);
+            frames.push(new THREE.Matrix4().compose(framePosition, rotation, frameScale));
+            glass.push(new THREE.Matrix4().compose(glassPosition, rotation, glassScale));
+          }
+        }
+      }
+    }
+  }
+  return { frames, glass };
+}
+
+function addWindowInstances(group, features, world) {
+  const { frames, glass } = collectWindowMatrices(features, world);
+  if (!frames.length) return;
+  const frameMaterial = new THREE.MeshStandardMaterial({ color: 0xd8d0bd, roughness: 0.72, metalness: 0.08 });
+  const glassMaterial = new THREE.MeshStandardMaterial({
+    color: 0x426477, roughness: 0.22, metalness: 0.28,
+    emissive: 0x101b22, emissiveIntensity: 0.12
+  });
+  const frameMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), frameMaterial, frames.length);
+  const glassMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glassMaterial, glass.length);
+  frames.forEach((matrix, index) => frameMesh.setMatrixAt(index, matrix));
+  glass.forEach((matrix, index) => glassMesh.setMatrixAt(index, matrix));
+  frameMesh.instanceMatrix.needsUpdate = true;
+  glassMesh.instanceMatrix.needsUpdate = true;
+  frameMesh.castShadow = true;
+  frameMesh.receiveShadow = true;
+  group.add(frameMesh, glassMesh);
+}
+
+function addTreeInstances(group, treeFeatures, world) {
+  const points = treeFeatures.filter(feature => feature.geometry?.type === "Point" && feature.geometry.coordinates?.length >= 2).slice(0, 650);
+  if (!points.length) return;
+  const trunkGeometry = new THREE.CylinderGeometry(0.13, 0.2, 2.4, 6);
+  const crownGeometry = new THREE.ConeGeometry(1.65, 4.4, 7);
+  const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x59402b, roughness: 1 });
+  const crownMaterial = new THREE.MeshStandardMaterial({ color: 0x41633b, roughness: 1 });
+  const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, points.length);
+  const crowns = new THREE.InstancedMesh(crownGeometry, crownMaterial, points.length);
+  const dummy = new THREE.Object3D();
+  points.forEach((feature, index) => {
+    const position = toLocal(feature.geometry.coordinates);
+    const base = world.heightAt(position.x, position.z);
+    const scale = 0.75 + ((index * 37) % 51) / 100;
+    dummy.position.set(position.x, base + 1.2 * scale, position.z);
+    dummy.scale.setScalar(scale);
+    dummy.updateMatrix();
+    trunks.setMatrixAt(index, dummy.matrix);
+    dummy.position.y = base + 4.0 * scale;
+    dummy.rotation.y = (index * 2.399) % (Math.PI * 2);
+    dummy.updateMatrix();
+    crowns.setMatrixAt(index, dummy.matrix);
+    const shade = 0.82 + ((index * 13) % 30) / 100;
+    crowns.setColorAt(index, new THREE.Color(0.28 * shade, 0.43 * shade, 0.25 * shade));
+  });
+  trunks.instanceMatrix.needsUpdate = true;
+  crowns.instanceMatrix.needsUpdate = true;
+  crowns.castShadow = true;
+  crowns.receiveShadow = true;
+  trunks.castShadow = true;
+  group.add(trunks, crowns);
+}
+
 function roadWidth(properties) {
   const measured = Number(properties.largeur_de_chaussee ?? properties.LARGEUR_DE_CHAUSSEE);
   if (Number.isFinite(measured) && measured >= 1.5 && measured <= 35) return measured;
@@ -281,7 +377,7 @@ function mergeGeometries(geometries, rebuildBuildingUVs = false) {
   return merged;
 }
 
-function buildScene(features, roads, vegetation, water, streams, world) {
+function buildScene(features, roads, vegetation, water, streams, trees, world) {
   const group = new THREE.Group(), byMaterial = new Map();
   for (const feature of features) {
     const result = makeBuildingGeometry(feature, world);
@@ -298,6 +394,9 @@ function buildScene(features, roads, vegetation, water, streams, world) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
+  addWindowInstances(group, features, world);
+  addTreeInstances(group, trees, world);
+
   const landGroups = new Map();
   for (const feature of vegetation) {
     const color = areaColor(feature.properties || {});
@@ -373,15 +472,16 @@ export function createRealFeatures(scene, world) {
     const signal = controller.signal;
     if (statusNode) statusNode.textContent = "Chargement des bâtiments, routes, végétation et eau IGN…";
     try {
-      const [buildings, roads, vegetation, water, streams] = await Promise.all([
+      const [buildings, roads, vegetation, water, streams, trees] = await Promise.all([
         fetchLayer("BDTOPO_V3:batiment", bbox, MAX_BUILDINGS, signal),
         fetchLayer("BDTOPO_V3:troncon_de_route", bbox, MAX_ROADS, signal),
         fetchLayer("BDTOPO_V3:zone_de_vegetation", bbox, MAX_VEGETATION, signal),
         fetchLayer("BDTOPO_V3:surface_hydrographique", bbox, MAX_WATER, signal),
-        fetchLayer("BDTOPO_V3:troncon_hydrographique", bbox, 500, signal)
+        fetchLayer("BDTOPO_V3:troncon_hydrographique", bbox, 500, signal),
+        fetchLayer("BDTOPO_V3:arbre_isole", bbox, 650, signal)
       ]);
       if (signal.aborted || key !== activeKey) return;
-      const next = buildScene(buildings, roads, vegetation, water, streams, world);
+      const next = buildScene(buildings, roads, vegetation, water, streams, trees, world);
       scene.add(next);
       const previous = root;
       root = next;
@@ -389,7 +489,7 @@ export function createRealFeatures(scene, world) {
       lastX = position.x; lastZ = position.z;
       retryAfter = 0;
       if (statusNode) statusNode.textContent =
-        "IGN BD TOPO · " + buildings.length + " bâtiments · " + roads.length + " routes · " + vegetation.length + " zones végétales · " + (water.length + streams.length) + " éléments d’eau";
+        "IGN BD TOPO · " + buildings.length + " bâtiments · " + roads.length + " routes · " + vegetation.length + " zones végétales · " + (water.length + streams.length) + " éléments d’eau · " + trees.length + " arbres";
     } catch (error) {
       if (error.name === "AbortError") return;
       retryAfter = Date.now() + 5000;

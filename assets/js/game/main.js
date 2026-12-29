@@ -25,6 +25,9 @@ const player = createPlayer(scene, camera, renderer.domElement, world);
 const realFeatures = createRealFeatures(scene, world);
 const clock = new THREE.Clock();
 let frame = 0;
+let running = true;
+let animationId = 0;
+let environmentTimer = 0;
 
 function updateEnvironment() {
   const now = new Date();
@@ -67,11 +70,12 @@ document.addEventListener("keydown", event => {
   if (event.code === "Escape") $("start-game").hidden = false;
 });
 updateEnvironment();
-setInterval(updateEnvironment, 30000);
+environmentTimer = window.setInterval(updateEnvironment, 30000);
 status.textContent = "Monde local chargé · moteur 3D actif";
 $("location-label").textContent = "Béthune · centre-ville (zone de test)";
 function animate() {
-  requestAnimationFrame(animate);
+  if (!running) return;
+  animationId = requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
   player.update(delta);
   if ((frame++ % 3) === 0) world.update(player.position);
@@ -79,3 +83,13 @@ function animate() {
   renderer.render(scene, camera);
 }
 animate();
+window.addEventListener("pagehide", () => {
+  running = false;
+  cancelAnimationFrame(animationId);
+  clearInterval(environmentTimer);
+  realFeatures.dispose();
+  player.dispose();
+  world.dispose();
+  renderer.dispose();
+  renderer.forceContextLoss();
+}, { once: true });

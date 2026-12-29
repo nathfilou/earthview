@@ -1,9 +1,9 @@
 import * as THREE from "three";
-const BUILD_NUMBER = "0015";
-import { createWorld } from "./world.js?build=0015";
-import { createPlayer } from "./player.js?build=0015";
-import { createRealFeatures } from "./features.js?build=0015";
-import { createWeather } from "./weather.js?build=0015";
+const BUILD_NUMBER = "0016";
+import { createWorld } from "./world.js?build=0016";
+import { createPlayer } from "./player.js?build=0016";
+import { createRealFeatures } from "./features.js?build=0016";
+import { createWeather } from "./weather.js?build=0016";
 
 const $ = id => document.getElementById(id);
 const status = $("game-status");
@@ -55,7 +55,7 @@ function updateEnvironment() {
   const solarMinutes=now.getUTCHours()*60+now.getUTCMinutes()+now.getUTCSeconds()/60+4*2.63947+equationMinutes,hourAngle=(solarMinutes/60-12)*Math.PI/12;
   const east=-Math.cos(declination)*Math.sin(hourAngle),north=Math.sin(latitude)*Math.cos(declination)*Math.cos(hourAngle)-Math.cos(latitude)*Math.sin(declination),up=Math.sin(latitude)*Math.sin(declination)+Math.cos(latitude)*Math.cos(declination)*Math.cos(hourAngle);
   const sunVector=new THREE.Vector3(east,up,north).normalize();sunDisc.position.copy(sunVector).multiplyScalar(720);world.sun.position.copy(sunVector).multiplyScalar(180);
-  const daylight=THREE.MathUtils.clamp((up+0.12)/0.82,0,1),cloudCover=weather.current.clouds||0;cloudDome.material.opacity=.12+cloudCover/100*.78;world.sun.intensity=(0.08+daylight*2.15)*(1-cloudCover/100*.42);world.ambient.intensity=0.24+daylight*.78;
+  const daylight=THREE.MathUtils.clamp((up+0.12)/0.82,0,1),cloudCover=weather.current.clouds||0;cloudDome.material.opacity=.12+cloudCover/100*.78;world.sun.intensity=(0.08+daylight*2.15)*(1-cloudCover/100*.42);world.ambient.intensity=0.24+daylight*.78;realFeatures.updateStreetLights(daylight);
   const moonVector=sunVector.clone().multiplyScalar(-1);moonDisc.position.copy(moonVector).multiplyScalar(690);
   const phase=((now.getTime()/86400000-10957.5)/29.530588%1+1)%1;moonDisc.visible=moonVector.y>-.04;moonDisc.scale.setScalar(phase < 0.08 || phase > 0.92 ? 0.35 : phase < 0.22 || phase > 0.78 ? 0.72 : 1);
   moonLight.position.copy(moonVector).multiplyScalar(160);moonLight.intensity=moonDisc.visible ? 0.015+0.055*(1-Math.abs(phase-.5)*2) : 0;

@@ -184,7 +184,19 @@ function mergeGeometries(geometries) {
   const merged = new THREE.BufferGeometry();
   merged.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   merged.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  merged.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  const uvValues = new Float32Array(positions.length / 3 * 2);
+  for (let i = 0; i < positions.length / 3; i++) {
+    const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
+    const nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
+    if (Math.abs(ny) > 0.7) {
+      uvValues[i * 2] = x / 7;
+      uvValues[i * 2 + 1] = z / 7;
+    } else {
+      uvValues[i * 2] = (Math.abs(nx) > Math.abs(nz) ? z : x) / 7;
+      uvValues[i * 2 + 1] = y / 4;
+    }
+  }
+  merged.setAttribute("uv", new THREE.Float32BufferAttribute(uvValues, 2));
   merged.setIndex(indices);
   for (const part of groups) merged.addGroup(part.start, part.count, part.materialIndex);
   merged.computeBoundingSphere();

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { getSurfaceTexture } from "./materials.js";
 
 const API = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json";
-const ORTHO_WMS = "https://data.geopf.fr/wms-r";
+const ORTHO_WMS = "https://data.geopf.fr/wms-r/wms";
 const RESOURCE = "ign_rge_alti_wld";
 const CHUNK_SIZE = 256;
 const GRID = 64;
@@ -48,7 +48,7 @@ function loadOrthophoto(tx, tz, state) {
       SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap",
       LAYERS: layers[index], STYLES: "", CRS: "CRS:84",
       BBOX: [lonMin, latMin, lonMax, latMax].join(","),
-      WIDTH: "512", HEIGHT: "512", FORMAT: "image/jpeg"
+      WIDTH: "1024", HEIGHT: "1024", FORMAT: "image/jpeg"
     });
     const texture = new THREE.TextureLoader().load(
       ORTHO_WMS + "?" + params.toString(),
@@ -58,7 +58,7 @@ function loadOrthophoto(tx, tz, state) {
           return;
         }
         loaded.colorSpace = THREE.SRGBColorSpace;
-        loaded.anisotropy = 4;
+        loaded.anisotropy = 8;
         state.texture = loaded;
         state.mesh.material.map = loaded;
         state.mesh.material.color.set(0xffffff);

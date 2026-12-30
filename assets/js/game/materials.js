@@ -3,7 +3,7 @@ import * as THREE from "three";
 const textureCache = new Map();
 
 const PALETTES = {
-  grass: ["#526744", "#6d8050", "#3c5036"],
+  grass: ["#65784b", "#7d8b5a", "#4d613d"],
   plaster: ["#b8aa91", "#d0c3aa", "#9d907c"],
   brick: ["#854f3e", "#a8664d", "#653c32"],
   stone: ["#88877d", "#aaa79a", "#696a63"],
@@ -93,11 +93,21 @@ function makeCanvasTexture(kind) {
       ctx.fillStyle = "rgba(8,12,12,.18)"; ctx.fillRect(x + 10, 0, 6, size);
     }
   } else if (kind === "grass") {
-    for (let i = 0; i < 18000; i++) {
+    // Grain fin et continu, sans gros pixels ni motif répétitif de satellite.
+    for (let i = 0; i < 11500; i++) {
       const x = hash(i, 2, 13) * size, y = hash(i, 3, 19) * size;
-      const light = hash(i, 4, 23) > 0.52;
-      ctx.fillStyle = light ? "rgba(169,177,104,.15)" : "rgba(19,34,17,.22)";
-      ctx.fillRect(x, y, 1 + hash(i,5,4) * 3, 2 + hash(i,6,6) * 5);
+      const light = hash(i, 4, 23) > 0.5;
+      ctx.strokeStyle = light ? "rgba(190,190,126,.13)" : "rgba(24,43,20,.16)";
+      ctx.lineWidth = .45 + hash(i,5,4) * .65;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (hash(i,6,6)-.5)*2.5, y - 1.5 - hash(i,7,8)*4);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 1700; i++) {
+      const x = hash(i, 12, 31) * size, y = hash(i, 13, 37) * size;
+      ctx.fillStyle = hash(i, 14, 41) > .5 ? "rgba(205,196,135,.10)" : "rgba(20,37,18,.10)";
+      ctx.beginPath(); ctx.arc(x, y, .5 + hash(i,15,43)*1.1, 0, Math.PI*2); ctx.fill();
     }
   } else if (kind === "asphalt") {
     for (let i = 0; i < 3600; i++) {
@@ -216,11 +226,11 @@ export function getBuildingMaterials(wallKind, roofKind) {
   wallBump.needsUpdate = true;
   const roofMaterial = new THREE.MeshStandardMaterial({
     map: roof, bumpMap: roofBump, bumpScale: roofKind === "tile" || roofKind === "slate" ? 0.12 : 0.045,
-    roughness: 0.92, metalness: roofKind === "metal" ? 0.16 : 0.02, side: THREE.DoubleSide
+    color: 0xffffff, roughness: 0.88, metalness: roofKind === "metal" ? 0.12 : 0.01, side: THREE.DoubleSide
   });
   const wallMaterial = new THREE.MeshStandardMaterial({
     map: wall, bumpMap: wallBump, bumpScale: wallKind === "brick" || wallKind === "stone" ? 0.075 : 0.035,
-    roughness: 0.96, metalness: 0, side: THREE.DoubleSide
+    color: 0xffffff, roughness: 0.94, metalness: 0, side: THREE.DoubleSide
   });
   attachPolyHavenPbr(wallMaterial, wallKind);
   attachPolyHavenPbr(roofMaterial, roofKind);

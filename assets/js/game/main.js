@@ -28,12 +28,13 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bbbd0);
 scene.environmentIntensity = 0.72;
 const pmrem = new THREE.PMREMGenerator(renderer);
+let environmentTarget = null;
 pmrem.compileEquirectangularShader();
 new RGBELoader().setDataType(THREE.HalfFloatType).load(
   "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/qwantani_sunset_puresky_1k.hdr",
   hdr => {
-    const environment = pmrem.fromEquirectangular(hdr);
-    scene.environment = environment.texture;
+    environmentTarget = pmrem.fromEquirectangular(hdr);
+    scene.environment = environmentTarget.texture;
     hdr.dispose();
     pmrem.dispose();
   },
@@ -173,7 +174,7 @@ window.addEventListener("pagehide", () => {
   clearInterval(environmentTimer);
   realFeatures.dispose();
   weather.dispose();
-  if (scene.environment) scene.environment.dispose();
+  if (environmentTarget) environmentTarget.dispose();
   player.dispose();
   world.dispose();
   scene.remove(cloudDome,sunDisc,moonDisc,moonLight);

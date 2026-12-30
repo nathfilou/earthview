@@ -223,7 +223,7 @@ function makeBuildingGeometry(feature, world) {
 }
 
 function collectWindowMatrices(features, world) {
-  const jambs = [], lintels = [], sills = [], glass = [], backs = [], mullions = [];
+  const jambs = [], lintels = [], sills = [], glass = [], backs = [];
   const unit = new THREE.Vector3(1, 0, 0);
   for (const feature of features) {
     const properties = feature.properties || {};
@@ -255,22 +255,20 @@ function collectWindowMatrices(features, world) {
             const distance=spacing*n;
             const centerPos=new THREE.Vector3(a.x+tangent.x*distance,y,a.z+tangent.z*distance).addScaledVector(normal,0.085);
             const matrix=(offset,scale)=>new THREE.Matrix4().compose(centerPos.clone().add(offset),rotation,scale);
-            const sideOffset=0.56, barDepth=0.13;
+            const sideOffset=0.56, barDepth=0.09;
             backs.push(matrix(new THREE.Vector3(0,0,-0.035),new THREE.Vector3(1.18,1.34,0.07)));
             jambs.push(matrix(new THREE.Vector3(-sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
             jambs.push(matrix(new THREE.Vector3(sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
             lintels.push(matrix(new THREE.Vector3(0,0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));
             lintels.push(matrix(new THREE.Vector3(0,-0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));
-            mullions.push(matrix(new THREE.Vector3(0,0,0.065),new THREE.Vector3(0.055,1.18,0.07)));
-            mullions.push(matrix(new THREE.Vector3(0,0,0.065),new THREE.Vector3(1.02,0.055,0.07)));
             sills.push(matrix(new THREE.Vector3(0,-0.66,-0.035),new THREE.Vector3(1.32,0.11,0.23)));
-            glass.push(matrix(new THREE.Vector3(0,0,0.025),new THREE.Vector3(1.02,1.18,0.035)));
+            glass.push(matrix(new THREE.Vector3(0,0,-0.018),new THREE.Vector3(1.00,1.16,0.025)));
           }
         }
       }
     }
   }
-  return {jambs,lintels,sills,glass,backs,mullions};
+  return {jambs,lintels,sills,glass,backs};
 }
 
 function addWindowInstances(group, features, world) {
@@ -287,7 +285,6 @@ function addWindowInstances(group, features, world) {
   make(data.jambs,new THREE.MeshStandardMaterial({color:0xe1ded2,roughness:0.72,metalness:0.04}));
   make(data.lintels,new THREE.MeshStandardMaterial({color:0xe1ded2,roughness:0.72,metalness:0.04}));
   make(data.sills,new THREE.MeshStandardMaterial({color:0x9b9a91,roughness:0.9}));
-  make(data.mullions,new THREE.MeshStandardMaterial({color:0x343b3c,roughness:0.48,metalness:0.28}));
   make(data.glass,new THREE.MeshPhysicalMaterial({
     color:0x6d8993,roughness:0.16,metalness:0.18,transmission:0.08,
     transparent:true,opacity:0.9,emissive:0x15232a,emissiveIntensity:0.08
@@ -330,19 +327,24 @@ function addTreeInstances(group, treeFeatures, world) {
 
 function roadWidth(properties) {
   const measured = Number(properties.largeur_de_chaussee ?? properties.LARGEUR_DE_CHAUSSEE);
-  if (Number.isFinite(measured) && measured >= 1.5 && measured <= 35) return measured;
+  // BD TOPO stores this attribute in metres; only trust plausible surveyed values.
+  if (Number.isFinite(measured) && measured >= 2 && measured <= 24) return measured;
   const nature = String(properties.nature ?? properties.NATURE ?? "").toLowerCase();
-  const importance = String(properties.importance ?? properties.IMPORTANCE ?? "").toLowerCase();
-  if (nature.includes("autoroute")) return 11;
-  if (importance === "1" || importance === "2") return 10;
-  if (nature.includes("quasi")) return 8;
-  if (nature.includes("nationale") || nature.includes("départementale")) return 7;
-  if (nature.includes("rue") || nature.includes("boulevard") || nature.includes("avenue")) return 6;
+  const importance = Number(properties.importance ?? properties.IMPORTANCE);
+  if (nature.includes("autoroute")) return 10.5;
+  if (nature.includes("quasi")) return 7;
+  if (nature.includes("nationale")) return 7.2;
+  if (nature.includes("départementale")) return 6.2;
+  if (nature.includes("boulevard") || nature.includes("avenue")) return 6.2;
+  if (nature.includes("rue")) return 4.8;
   if (nature.includes("chemin") || nature.includes("piste")) return 2.8;
-  if (nature.includes("sentier")) return 1.2;
-  return 4.2;
+  if (nature.includes("sentier")) return 1.4;
+  if (importance === 1) return 9.5;
+  if (importance === 2) return 7.2;
+  if (importance === 3) return 5.8;
+  if (importance === 4) return 4.8;
+  return 3.6;
 }
-
 function areaColor(properties, water = false) {
   if (water) return 0x477f91;
   const nature = String(properties.nature ?? properties.NATURE ?? "").toLowerCase();
@@ -419,7 +421,24 @@ function addOsmGeoObjects(group,elements,world,roads=[]) {
       }
     }
     if(e.type==="node"){
-      const p=toLocal([e.lon,e.lat]),y=world.heightAt(p.x,p.z);
+      const p=toLocal([e.lon,e.lat]);
+      const roadBuffer= t.highway==="crossing"||t.highway==="traffic_signals" ? 0 : 1.8;
+      if(roadBuffer>0){
+        let onCarriageway=false;
+        for(const roadFeature of roads){
+          for(const roadLine of linesOf(roadFeature.geometry)){
+            for(let ri=1;ri<roadLine.length;ri++){
+              const ra=toLocal(roadLine[ri-1]),rb=toLocal(roadLine[ri]);
+              const half=roadWidth(roadFeature.properties||{})*.5+roadBuffer;
+              if(segmentDistanceSquared(p.x,p.z,ra,rb)<half*half){onCarriageway=true;break;}
+            }
+            if(onCarriageway)break;
+          }
+          if(onCarriageway)break;
+        }
+        if(onCarriageway && !t.highway && !t.amenity?.includes("traffic")) continue;
+      }
+      const y=world.heightAt(p.x,p.z);
       const box=(h,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+h,p.z),new THREE.Quaternion(),new THREE.Vector3(sx,sy,sz));
       if(t.highway==="street_lamp"){lamps.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+2.35,p.z),new THREE.Quaternion(),new THREE.Vector3(.085,4.7,.085)));lampArms.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+.42,y+4.62,p.z),new THREE.Quaternion(),new THREE.Vector3(.9,.065,.065)));lampHeads.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+.84,y+4.55,p.z),new THREE.Quaternion(),new THREE.Vector3(.38,.09,.19)));lampLights.push({x:p.x+.84,y:y+4.48,z:p.z});}
       if(t.highway==="bus_stop"||t.public_transport==="platform"||t.railway==="station"||t.railway==="halt"){busPoles.push(box(.95,.045,1.9,.045));busSigns.push(box(1.92,.34,.52,.09));}
@@ -624,94 +643,54 @@ function makeWaterLineGeometry(feature, world) {
 }
 
 function makeRoadGeometry(feature, world) {
-  const width = roadWidth(feature.properties || {});
-  const road = { positions: [], uvs: [], indices: [] };
-  const sidewalks = { positions: [], uvs: [], indices: [] };
-  const curbs = { positions: [], uvs: [], indices: [] };
-  const markings = { positions: [], uvs: [], indices: [] };
-  const pushQuad = (target, a, b, c, d, length) => {
-    const start = target.positions.length / 3;
-    target.positions.push(...a, ...b, ...c, ...d);
+  const properties=feature.properties||{},width=roadWidth(properties);
+  const road={positions:[],uvs:[],indices:[]},sidewalks={positions:[],uvs:[],indices:[]},curbs={positions:[],uvs:[],indices:[]},markings={positions:[],uvs:[],indices:[]};
+  const pushQuad=(target,a,b,c,d,length)=>{
+    const s=target.positions.length/3;
+    target.positions.push(...a,...b,...c,...d);
     target.uvs.push(0,0,0,1,length/6,0,length/6,1);
-    target.indices.push(start,start+2,start+1,start+2,start+3,start+1);
+    target.indices.push(s,s+2,s+1,s+2,s+3,s+1);
   };
-  for (const line of linesOf(feature.geometry)) {
-    for (let i = 1; i < line.length; i++) {
-      const a = toLocal(line[i - 1]), b = toLocal(line[i]);
-      const dx = b.x - a.x, dz = b.z - a.z;
-      const length = Math.hypot(dx, dz);
-      if (length < 0.5 || length > 500) continue;
-      const nx = -dz / length, nz = dx / length;
-      const ya = world.heightAt(a.x, a.z), yb = world.heightAt(b.x, b.z);
-      const half = width / 2;
-      pushQuad(road,
-        [a.x+nx*half,ya+0.14,a.z+nz*half],
-        [a.x-nx*half,ya+0.14,a.z-nz*half],
-        [b.x+nx*half,yb+0.14,b.z+nz*half],
-        [b.x-nx*half,yb+0.14,b.z-nz*half], length);
-      if (width >= 3.2) {
-        for (const side of [-1, 1]) {
-          const inner = half + 0.20, outer = half + (width < 5 ? 1.05 : width < 7 ? 1.65 : 2.15);
-          pushQuad(sidewalks,
-            [a.x+nx*inner*side,ya+0.25,a.z+nz*inner*side],
-            [a.x+nx*outer*side,ya+0.25,a.z+nz*outer*side],
-            [b.x+nx*inner*side,yb+0.25,b.z+nz*inner*side],
-            [b.x+nx*outer*side,yb+0.25,b.z+nz*outer*side], length);
-          pushQuad(curbs,
-            [a.x+nx*(half+0.04)*side,ya+0.14,a.z+nz*(half+0.04)*side],
-            [a.x+nx*(half+0.18)*side,ya+0.14,a.z+nz*(half+0.18)*side],
-            [b.x+nx*(half+0.04)*side,yb+0.14,b.z+nz*(half+0.04)*side],
-            [b.x+nx*(half+0.18)*side,yb+0.14,b.z+nz*(half+0.18)*side], length);
+  const urban=/rue|boulevard|avenue|place/.test(String(properties.nature??properties.NATURE??"").toLowerCase());
+  const hasSidewalk=urban&&width>=4.5;
+  for(const line of linesOf(feature.geometry)){
+    for(let i=1;i<line.length;i++){
+      const a=toLocal(line[i-1]),b=toLocal(line[i]),dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+      if(len<.5||len>500)continue;
+      const nx=-dz/len,nz=dx/len,tx=dx/len,tz=dz/len,half=width*.5;
+      const steps=Math.max(1,Math.ceil(len/4));
+      let previous=null;
+      for(let step=0;step<=steps;step++){
+        const t=step/steps,x=a.x+dx*t,z=a.z+dz*t;
+        const cross=(offset)=>({x:x+nx*offset,z:z+nz*offset,y:world.heightAt(x+nx*offset,z+nz*offset)+.10});
+        const current={left:cross(half),right:cross(-half),curbL:cross(half+.13),curbR:cross(-half-.13),sideL:cross(half+.2),sideLO:cross(half+1.15),sideR:cross(-half-.2),sideRO:cross(-half-1.15),center:cross(0)};
+        if(previous){
+          const d=len/steps;
+          const v=p=>[p.x,p.y,p.z];
+          pushQuad(road,v(previous.left),v(previous.right),v(current.left),v(current.right),d);
+          if(hasSidewalk){
+            pushQuad(sidewalks,v(previous.sideL),v(previous.sideLO),v(current.sideL),v(current.sideLO),d);
+            pushQuad(sidewalks,v(previous.sideR),v(previous.sideRO),v(current.sideR),v(current.sideRO),d);
+            const curbTop=.20;
+            pushQuad(curbs,[previous.left.x,previous.left.y+curbTop,previous.left.z],v(previous.curbL),[current.left.x,current.left.y+curbTop,current.left.z],v(current.curbL),d);
+            pushQuad(curbs,v(previous.curbR),[previous.right.x,previous.right.y+curbTop,previous.right.z],v(current.curbR),[current.right.x,current.right.y+curbTop,current.right.z],d);
+          }
         }
+        previous=current;
       }
-      if (width >= 4.5) {
-        // Continuous edge guides make the carriageway readable even on short segments.
-        for (const edge of [-1, 1]) {
-          const edgeOffset = Math.max(0.08, half - 0.16), edgeHalf = 0.045;
-          const start = markings.positions.length / 3;
-          markings.positions.push(
-            a.x+nx*(edgeOffset-edgeHalf)*edge,ya+0.19,a.z+nz*(edgeOffset-edgeHalf)*edge,
-            a.x+nx*(edgeOffset+edgeHalf)*edge,ya+0.19,a.z+nz*(edgeOffset+edgeHalf)*edge,
-            b.x+nx*(edgeOffset-edgeHalf)*edge,yb+0.19,b.z+nz*(edgeOffset-edgeHalf)*edge,
-            b.x+nx*(edgeOffset+edgeHalf)*edge,yb+0.19,b.z+nz*(edgeOffset+edgeHalf)*edge
-          );
-          markings.uvs.push(0,0,0,1,length/6,0,length/6,1);
-          markings.indices.push(start,start+2,start+1,start+2,start+3,start+1);
-        }
-      }
-      if (width >= 5.2) {
-        const dashLength = Math.min(3.2, length * 0.30);
-        const dashCount = Math.max(1, Math.floor(length / 13));
-        for (let dash = 0; dash < dashCount; dash++) {
-          const t = (dash + 0.5) / dashCount;
-          const cx = a.x + dx * t, cz = a.z + dz * t;
-          const cy = ya + (yb - ya) * t + 0.19;
-          const halfDash = Math.min(dashLength, length / dashCount * 0.55) / 2;
-          const px = dx / length * halfDash, pz = dz / length * halfDash;
-          const markHalf = 0.055;
-          const markStart = markings.positions.length / 3;
-          markings.positions.push(
-            cx-px+nx*markHalf,cy,cz-pz+nz*markHalf,
-            cx-px-nx*markHalf,cy,cz-pz-nz*markHalf,
-            cx+px+nx*markHalf,cy,cz+pz+nz*markHalf,
-            cx+px-nx*markHalf,cy,cz+pz-nz*markHalf
-          );
-          markings.uvs.push(0,0,0,1,1,0,1,1);
-          markings.indices.push(markStart,markStart+2,markStart+1,markStart+2,markStart+3,markStart+1);
+      if(width>=5.4){
+        const dashCount=Math.floor(len/16);
+        for(let dash=0;dash<dashCount;dash++){
+          const t=(dash+.5)/dashCount,along=Math.min(2.2,len/dashCount*.28),cx=a.x+dx*t,cz=a.z+dz*t,cy=world.heightAt(cx,cz)+.17;
+          const px=tx*along*.5,pz=tz*along*.5,halfMark=.045,s=markings.positions.length/3;
+          markings.positions.push(cx-px+nx*halfMark,cy,cz-pz+nz*halfMark,cx-px-nx*halfMark,cy,cz-pz-nz*halfMark,cx+px+nx*halfMark,cy,cz+pz+nz*halfMark,cx+px-nx*halfMark,cy,cz+pz-nz*halfMark);
+          markings.uvs.push(0,0,0,1,1,0,1,1);markings.indices.push(s,s+2,s+1,s+2,s+3,s+1);
         }
       }
     }
   }
-  const toGeometry = data => {
-    if (!data.positions.length) return null;
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(data.positions, 3));
-    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(data.uvs, 2));
-    geometry.setIndex(data.indices);
-    geometry.computeVertexNormals();
-    return geometry;
-  };
-  return { surface: toGeometry(road), sidewalks: toGeometry(sidewalks), curbs: toGeometry(curbs), markings: toGeometry(markings) };
+  const toGeometry=data=>{if(!data.positions.length)return null;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(data.positions,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(data.uvs,2));g.setIndex(data.indices);g.computeVertexNormals();return g;};
+  return {surface:toGeometry(road),sidewalks:toGeometry(sidewalks),curbs:toGeometry(curbs),markings:toGeometry(markings)};
 }
 
 function mergeGeometries(geometries, rebuildBuildingUVs = false) {

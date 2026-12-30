@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0024";
-import { addRealWorldModels } from "./models.js?build=0024";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0026";
+import { addRealWorldModels } from "./models.js?build=0026";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -893,12 +893,12 @@ function buildScene(features, roads, vegetation, water, streams, trees, sports, 
     const geometry = mergeGeometries(geometries, true);
     if (geometry) {
       const mesh = new THREE.Mesh(geometry, renderMaterials[1]);
-      mesh.frustumCulled = false;mesh.castShadow = true;mesh.receiveShadow = true;group.add(mesh);
+      mesh.frustumCulled = false;mesh.castShadow = false;mesh.receiveShadow = true;group.add(mesh);
     }
-    const roofGeometry = mergeGeometries(roofGeometries);
+    const roofGeometry = mergeGeometries(roofGeometries, true);
     if (roofGeometry) {
       const roof = new THREE.Mesh(roofGeometry, renderMaterials[0]);
-      roof.frustumCulled = false;roof.castShadow = true;roof.receiveShadow = true;group.add(roof);
+      roof.frustumCulled = false;roof.castShadow = false;roof.receiveShadow = true;group.add(roof);
     }
   }
   addWindowInstances(group, features, world);

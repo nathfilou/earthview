@@ -36,7 +36,7 @@ export function addRealWorldModels(group,osmElements,roads,world){
     carSpots.push({x,z,angle:Math.atan2(segment.b.x-segment.a.x,segment.b.z-segment.a.z)});
   }
   Promise.allSettled([loadModel("lamp"),loadModel("car")]).then(results=>{
-    if(cancelled)return;
+    if(cancelled||!group.parent)return;
     const [lampResult,carResult]=results;
     if(lampResult.status==="fulfilled"){
       const source=lampResult.value;

@@ -14,6 +14,7 @@ export function createPlayer(scene, camera, domElement, world) {
   let pitch = -0.28;
   let mode = "first";
   let vehicle = "walk";
+  let fuel = 100;
   let isLocked = false;
   let dragging = false;
   let lastMouseX = 0, lastMouseY = 0;
@@ -36,6 +37,22 @@ export function createPlayer(scene, camera, domElement, world) {
   head.position.y = 1.72; head.castShadow = true; body.add(head);
   scene.add(body);
 
+  function fallbackVehicle(name) {
+    const group=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color:0x263b50,roughness:.36,metalness:.48}),glass=new THREE.MeshPhysicalMaterial({color:0x263b43,roughness:.12,metalness:.2,transparent:true,opacity:.88}),rubber=new THREE.MeshStandardMaterial({color:0x151719,roughness:.92}),rim=new THREE.MeshStandardMaterial({color:0x9aa1a2,metalness:.75,roughness:.3});
+    if(name==="car"){
+      const bodyMesh=new THREE.Mesh(new THREE.BoxGeometry(1.82,.58,4.05),paint);bodyMesh.position.y=.68;group.add(bodyMesh);
+      const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.52,.68,1.95),paint);cabin.position.set(0,1.31,.28);group.add(cabin);
+      const windows=new THREE.Mesh(new THREE.BoxGeometry(1.54,.48,1.88),glass);windows.position.set(0,1.34,.28);group.add(windows);
+      for(const x of [-.94,.94])for(const z of [-1.28,1.28]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.24,16),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.39,z);group.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.25,12),rim);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);group.add(hub);}
+      for(const x of [-.58,.58]){const light=new THREE.Mesh(new THREE.BoxGeometry(.4,.13,.08),new THREE.MeshBasicMaterial({color:0xfff0c4}));light.position.set(x,.78,-2.04);group.add(light);}
+    }else{
+      const frame=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.15,8),new THREE.MeshStandardMaterial({color:0x9b3429,metalness:.45,roughness:.4}));frame.rotation.z=Math.PI/3;frame.position.y=.8;group.add(frame);
+      for(const z of [-.58,.58]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.36,.045,8,24),rubber);wheel.rotation.y=Math.PI/2;wheel.position.set(0,.38,z);group.add(wheel);}
+      const seat=new THREE.Mesh(new THREE.BoxGeometry(.28,.09,.34),rubber);seat.position.set(0,1.03,.05);group.add(seat);
+    }
+    group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return group;
+  }
+
   function loadVehicle(name) {
     if (vehicleModels.has(name)) return vehicleModels.get(name);
     const promise = new Promise((resolve, reject) => loader.load(MODEL_URLS[name], gltf => {
@@ -57,7 +74,7 @@ export function createPlayer(scene, camera, domElement, world) {
       });
       pivot.add(model);
       resolve(pivot);
-    }, undefined, reject));
+    }, undefined, () => resolve(fallbackVehicle(name))));
     vehicleModels.set(name, promise);
     return promise;
   }
@@ -106,7 +123,7 @@ export function createPlayer(scene, camera, domElement, world) {
 
     const boost = keys.has("ShiftLeft") || keys.has("ShiftRight");
     const speeds = { walk: boost ? 12 : 5.2, bicycle: boost ? 20 : 11, car: boost ? 40 : 24, fly: boost ? 45 : 18 };
-    const speed = speeds[vehicle];
+    const speed = vehicle === "car" && fuel <= 0 ? 0 : speeds[vehicle];
     velocity.x = THREE.MathUtils.damp(velocity.x, direction.x * speed, vehicle === "car" ? 4.5 : 8, dt);
     velocity.z = THREE.MathUtils.damp(velocity.z, direction.z * speed, vehicle === "car" ? 4.5 : 8, dt);
     if (vehicle === "fly") {
@@ -122,6 +139,7 @@ export function createPlayer(scene, camera, domElement, world) {
       if (!collides(position.x, nextZ)) position.z = nextZ;
       velocity.x *= 0.18; velocity.z *= 0.18;
     }
+    if(vehicle==="car") fuel=Math.max(0,fuel-Math.hypot(velocity.x,velocity.z)*dt*.0009);
     const ground = world.heightAt(position.x, position.z);
     if (vehicle === "fly") position.y += velocity.y * dt;
     else position.y = ground;
@@ -162,7 +180,7 @@ export function createPlayer(scene, camera, domElement, world) {
   }
 
   return {
-    position, update, get mode() { return mode; }, get vehicle() { return vehicle; }, get isLocked() { return isLocked; },
+    position, update, get mode() { return mode; }, get vehicle() { return vehicle; }, get isLocked() { return isLocked; }, get fuel() { return fuel; }, refuel() { fuel = 100; },
     set isLocked(value) { isLocked = value; },
     setVehicle,
     toggleCamera() { mode = mode === "first" ? "third" : "first"; body.visible = vehicle === "walk" && mode === "third"; },

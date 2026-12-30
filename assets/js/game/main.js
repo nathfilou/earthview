@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { Sky } from "three/addons/objects/Sky.js";
-const BUILD_NUMBER = "0024";
-import { createWorld } from "./world.js?build=0024";
-import { createPlayer } from "./player.js?build=0024";
-import { createRealFeatures } from "./features.js?build=0024";
-import { createWeather } from "./weather.js?build=0024";
+const BUILD_NUMBER = "0025";
+import { createWorld } from "./world.js?build=0025";
+import { createPlayer } from "./player.js?build=0025";
+import { createRealFeatures } from "./features.js?build=0025";
+import { createWeather } from "./weather.js?build=0025";
 
 const $ = id => document.getElementById(id);
 const status = $("game-status");
@@ -98,6 +98,28 @@ $("camera-mode").addEventListener("click", () => {
   $("game").classList.toggle("third-person", player.mode === "third");
   $("camera-mode").blur();
   $("camera-mode").textContent = player.mode === "first" ? "Vue : première personne" : "Vue : troisième personne";
+});
+
+const vehiclePanel = $("vehicle-panel");
+const vehicleStatus = $("vehicle-status");
+function chooseVehicle(name) {
+  player.setVehicle(name);
+  const labels = { walk: "À pied", bicycle: "Vélo", car: "Voiture", fly: "Vol libre" };
+  if (vehicleStatus) vehicleStatus.textContent = labels[name] || name;
+  if (vehiclePanel) vehiclePanel.hidden = true;
+  $("game").focus?.();
+}
+for (const name of ["walk","bicycle","car","fly"]) {
+  $("vehicle-"+name)?.addEventListener("click", () => chooseVehicle(name));
+}
+document.addEventListener("keydown", event => {
+  if (event.code === "KeyV" && !event.repeat) {
+    event.preventDefault();
+    vehiclePanel.hidden = !vehiclePanel.hidden;
+  } else if (vehiclePanel && !vehiclePanel.hidden) {
+    const quick = {Digit1:"walk",Digit2:"bicycle",Digit3:"car",Digit4:"fly"};
+    if (quick[event.code]) { event.preventDefault(); chooseVehicle(quick[event.code]); }
+  }
 });
 $("start-game").addEventListener("click", () => {
   player.requestPointerLock().then(() => { $("start-game").hidden = true; }).catch(() => { $("start-game").hidden = true; });

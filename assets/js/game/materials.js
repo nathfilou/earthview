@@ -224,13 +224,16 @@ export function getBuildingMaterials(wallKind, roofKind) {
   const wallBump = wall.clone();
   wallBump.colorSpace = THREE.NoColorSpace;
   wallBump.needsUpdate = true;
+  const roofRoughness = roofKind === "metal" ? 0.34 : roofKind === "slate" ? 0.82 : 0.88;
+  const wallRoughness = wallKind === "concrete" ? 0.92 : wallKind === "brick" || wallKind === "stone" ? 0.9 : 0.96;
   const roofMaterial = new THREE.MeshStandardMaterial({
-    map: roof, bumpMap: roofBump, bumpScale: roofKind === "tile" || roofKind === "slate" ? 0.12 : 0.045,
-    color: 0xffffff, roughness: 0.88, metalness: roofKind === "metal" ? 0.12 : 0.01, side: THREE.DoubleSide
+    map: roof, bumpMap: roofBump, bumpScale: roofKind === "tile" || roofKind === "slate" ? 0.18 : 0.055,
+    color: 0xffffff, roughness: roofRoughness, metalness: roofKind === "metal" ? 0.42 : 0.015,
+    envMapIntensity: 0.8, side: THREE.DoubleSide
   });
   const wallMaterial = new THREE.MeshStandardMaterial({
-    map: wall, bumpMap: wallBump, bumpScale: wallKind === "brick" || wallKind === "stone" ? 0.075 : 0.035,
-    color: 0xffffff, roughness: 0.94, metalness: 0, side: THREE.DoubleSide
+    map: wall, bumpMap: wallBump, bumpScale: wallKind === "brick" || wallKind === "stone" ? 0.11 : 0.055,
+    color: 0xffffff, roughness: wallRoughness, metalness: 0, envMapIntensity: 0.55, side: THREE.DoubleSide
   });
   attachPolyHavenPbr(wallMaterial, wallKind);
   attachPolyHavenPbr(roofMaterial, roofKind);
@@ -245,10 +248,11 @@ export function getRoadMaterial() {
   return new THREE.MeshStandardMaterial({
     map,
     bumpMap: bump,
-    bumpScale: 0.075,
+    bumpScale: 0.11,
     color: 0xb9b9b5,
-    roughness: 0.94,
+    roughness: 0.97,
     metalness: 0,
+    envMapIntensity: 0.35,
     side: THREE.DoubleSide
   });
 }

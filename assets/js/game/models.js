@@ -70,15 +70,25 @@ export function addRealWorldModels(group,osmElements,roads,world){
   const segments=roadSegments(roads);
   const staticSpots=[];
   for(const segment of segments){
-    if(staticSpots.length>=30)break;
+    if(staticSpots.length>=22)break;
     const p=segment.properties,nature=String(p.nature??p.NATURE??"").toLowerCase();
     const spacing=/autoroute|nationale|départementale/.test(nature)?75:105;
     const count=Math.max(1,Math.floor(segment.length/spacing));
-    for(let i=0;i<count&&staticSpots.length<30;i++){
+    for(let i=0;i<count&&staticSpots.length<22;i++){
       const t=(i+1)/(count+1),dx=segment.b.x-segment.a.x,dz=segment.b.z-segment.a.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
       const x=segment.a.x+dx*t,z=segment.a.z+dz*t,side=staticSpots.length%2?1:-1;
       if(staticSpots.some(v=>Math.hypot(v.x-x,v.z-z)<22))continue;
       staticSpots.push({x:x+nx*side*3.1,z:z+nz*side*3.1,angle:Math.atan2(dx,dz)});
+    }
+  }
+  for(const element of osmElements){
+    if(element.type!=="way"||element.tags?.amenity!=="parking"||!Array.isArray(element.geometry)||element.geometry.length<4||staticSpots.length>=42)continue;
+    const points=element.geometry.map(point=>local(point.lon,point.lat)),minX=Math.min(...points.map(v=>v.x)),maxX=Math.max(...points.map(v=>v.x)),minZ=Math.min(...points.map(v=>v.z)),maxZ=Math.max(...points.map(v=>v.z));
+    const horizontal=(maxX-minX)>(maxZ-minZ),centerX=(minX+maxX)/2,centerZ=(minZ+maxZ)/2;
+    for(let n=0;n<Math.min(4,Math.floor(Math.max(maxX-minX,maxZ-minZ)/5))&&staticSpots.length<42;n++){
+      const offset=(n-1.5)*5.1;
+      const x=horizontal?centerX+offset:centerX+(n%2?2.2:-2.2),z=horizontal?centerZ+(n%2?2.2:-2.2):centerZ+offset;
+      staticSpots.push({x,z,angle:horizontal?0:Math.PI/2});
     }
   }
   staticSpots.forEach((spot,i)=>{const car=makeCar(i);car.position.set(spot.x,world.heightAt(spot.x,spot.z),spot.z);car.rotation.y=spot.angle;group.add(car);});

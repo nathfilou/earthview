@@ -25,15 +25,26 @@ function disposeIfUnused(root){if(root.userData.earthviewDisposed)return;root.us
 export function addRealWorldModels(group,osmElements,roads,world){
   let cancelled=false;
   const lampNodes=osmElements.filter(e=>e.type==="node"&&e.tags?.highway==="street_lamp").slice(0,55);
-  const segments=roadPoints(roads).filter(s=>Number(s.properties.importance??s.properties.IMPORTANCE??5)<=3||/autoroute|nationale|départementale/i.test(String(s.properties.nature??"")));
+  const segments=roadPoints(roads).filter(s=>{
+    const p=s.properties,measured=Number(p.largeur_de_chaussee??p.LARGEUR_DE_CHAUSSEE);
+    return (Number.isFinite(measured)&&measured>=5) ||
+      Number(p.importance??p.IMPORTANCE??5)<=3 ||
+      /autoroute|nationale|départementale|route à 2 chaussées/i.test(String(p.nature??p.NATURE??""));
+  });
   const carSpots=[];
   for(const segment of segments){
-    if(carSpots.length>=8)break;
-    const spacing=Math.max(65,Math.min(115,segment.length*.55));
-    const t=.35;
-    const x=segment.a.x+(segment.b.x-segment.a.x)*t,z=segment.a.z+(segment.b.z-segment.a.z)*t;
-    if(carSpots.some(p=>Math.hypot(p.x-x,p.z-z)<75))continue;
-    carSpots.push({x,z,angle:Math.atan2(segment.b.x-segment.a.x,segment.b.z-segment.a.z)});
+    if(carSpots.length>=12)break;
+    const spacing=Math.max(95,Math.min(145,segment.length*.72));
+    const count=Math.max(1,Math.floor(segment.length/spacing));
+    for(let i=0;i<count&&carSpots.length<12;i++){
+      const t=(i+1)/(count+1),dx=segment.b.x-segment.a.x,dz=segment.b.z-segment.a.z;
+      const length=Math.hypot(dx,dz),nx=-dz/length,nz=dx/length;
+      const x=segment.a.x+dx*t,z=segment.a.z+dz*t;
+      if(carSpots.some(p=>Math.hypot(p.x-x,p.z-z)<85))continue;
+      const side=carSpots.length%2===0?1:-1;
+      const laneOffset=Math.min(1.35,Math.max(.75,(Number(segment.properties.largeur_de_chaussee??segment.properties.LARGEUR_DE_CHAUSSEE)||6)*.22));
+      carSpots.push({x:x+nx*side*laneOffset,z:z+nz*side*laneOffset,angle:Math.atan2(dx,dz)});
+    }
   }
   Promise.allSettled([loadModel("lamp"),loadModel("car")]).then(results=>{
     if(cancelled||!group.parent)return;
@@ -42,9 +53,13 @@ export function addRealWorldModels(group,osmElements,roads,world){
       const source=lampResult.value;
       for(const node of lampNodes){
         const p=local(node.lon,node.lat),y=world.heightAt(p.x,p.z);
-        const model=source.clone(true);model.position.set(p.x,y,p.z);
+        const model=source.clone(true);
         const box=new THREE.Box3().setFromObject(model),height=box.max.y-box.min.y;
-        if(height>0)model.scale.setScalar(8.7/height);
+        if(height>0){
+          const scale=8.7/height;
+          model.scale.setScalar(scale);
+          model.position.set(p.x-(box.min.x+box.max.x)*.5*scale,y-box.min.y*scale,p.z-(box.min.z+box.max.z)*.5*scale);
+        }
         model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
         group.add(model);
       }
@@ -53,10 +68,12 @@ export function addRealWorldModels(group,osmElements,roads,world){
       const source=carResult.value;
       for(const spot of carSpots){
         const model=source.clone(true),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());
-        const longest=Math.max(size.x,size.y,size.z),scale=longest>0?4.25/longest:1;
-        model.scale.setScalar(scale);model.rotation.y=spot.angle;
+        const sourceLength=Math.max(size.z,size.x),scale=sourceLength>0?4.25/sourceLength:1;
+        model.scale.setScalar(scale);
+        model.rotation.y=spot.angle;
         const scaledBox=new THREE.Box3().setFromObject(model);
-        model.position.set(spot.x,world.heightAt(spot.x,spot.z)-scaledBox.min.y,spot.z);
+        const centerX=(scaledBox.min.x+scaledBox.max.x)*.5,centerZ=(scaledBox.min.z+scaledBox.max.z)*.5;
+        model.position.set(spot.x-centerX,world.heightAt(spot.x,spot.z)-scaledBox.min.y,spot.z-centerZ);
         model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
         group.add(model);
       }

@@ -21,6 +21,14 @@ export function createPlayer(scene, camera, domElement, world) {
   const vehicleGroups = new Map();
   const loader = new GLTFLoader();
 
+  const shadowCanvas=document.createElement("canvas");shadowCanvas.width=shadowCanvas.height=128;
+  const shadowContext=shadowCanvas.getContext("2d");
+  const gradient=shadowContext.createRadialGradient(64,64,5,64,64,62);
+  gradient.addColorStop(0,"rgba(0,0,0,0.42)");gradient.addColorStop(.42,"rgba(0,0,0,0.22)");gradient.addColorStop(1,"rgba(0,0,0,0)");
+  shadowContext.fillStyle=gradient;shadowContext.fillRect(0,0,128,128);
+  const shadowTexture=new THREE.CanvasTexture(shadowCanvas);
+  const playerShadow=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.35),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  playerShadow.rotation.x=-Math.PI/2;playerShadow.renderOrder=2;scene.add(playerShadow);
   const body = new THREE.Group();
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.72, 4, 8), new THREE.MeshStandardMaterial({ color: 0x526d61, roughness: 0.88 }));
   torso.position.y = 1.05; torso.castShadow = true; body.add(torso);
@@ -119,6 +127,9 @@ export function createPlayer(scene, camera, domElement, world) {
     else position.y = ground;
 
     body.position.copy(position);
+    playerShadow.position.set(position.x,world.heightAt(position.x,position.z)+0.045,position.z);
+    playerShadow.material.opacity=vehicle==="fly"?.16:vehicle==="car"?.30:vehicle==="bicycle"?.24:.42;
+    playerShadow.scale.set(vehicle==="car"?2.0:1,vehicle==="car"?1.5:1,1);
     body.rotation.y = yaw.value;
     body.visible = vehicle === "walk" && mode === "third";
 
@@ -171,7 +182,8 @@ export function createPlayer(scene, camera, domElement, world) {
       document.removeEventListener("mousemove", onMouseMove);
       domElement.removeEventListener("mousedown", onMouseDown);
       document.removeEventListener("mouseup", stopDragging);
-      scene.remove(body);
+      scene.remove(body,playerShadow);
+      playerShadow.geometry.dispose();playerShadow.material.dispose();shadowTexture.dispose();
       torso.geometry.dispose(); torso.material.dispose(); head.geometry.dispose(); head.material.dispose();
       for (const group of vehicleGroups.values()) scene.remove(group);
     }

@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0028";
-import { addRealWorldModels } from "./models.js?build=0028";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0029";
+import { addRealWorldModels } from "./models.js?build=0029";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -55,7 +55,7 @@ async function fetchLayer(typeName, bbox, count, signal) {
 async function fetchOsm(bbox, signal) {
   const [west, south, east, north] = bbox;
   const box = [south, west, north, east].join(",");
-  const query = "[out:json][timeout:18];(" +
+  const query = "[out:json][timeout:22];(" +
     'way["landuse"~"^(residential|commercial|retail|industrial|railway|farmland|farmyard|meadow|orchard|vineyard|forest|grass|cemetery|recreation_ground|allotments|brownfield|greenfield|quarry|reservoir|basin)$"](' + box + ');' +
     'way["amenity"~"^(parking|school|hospital|university|kindergarten|place_of_worship|library|community_centre|fire_station|police|townhall|marketplace|fuel|restaurant|cafe|fast_food|pharmacy|doctors|dentist|post_office|bank|theatre|cinema|sports_centre|swimming_pool)$"](' + box + ');' +
     'way["natural"~"^(wood|scrub|water|wetland|heath|grassland|beach|sand|bare_rock|cliff|spring|glacier)$"](' + box + ');' +
@@ -63,16 +63,14 @@ async function fetchOsm(bbox, signal) {
     'way["tourism"~"^(museum|attraction|hotel|camp_site|caravan_site|zoo|theme_park|viewpoint)$"](' + box + ');' +
     'way["man_made"~"^(pier|bridge|tower|water_tower|silo|works|storage_tank|communications_tower|lighthouse|chimney)$"](' + box + ');' +
     'way["historic"](' + box + ');' +
-    'way["barrier"~"^(retaining_wall|ditch|guard_rail|city_wall)$"](' + box + ');' +
+    'way["barrier"~"^(retaining_wall|ditch|guard_rail|city_wall|hedge|fence|wall)$"](' + box + ');' +
     'way["waterway"](' + box + ');' +
-    'way["highway"~"^(footway|path|cycleway|pedestrian|steps|track|service)$"](' + box + ');' +
-    'way["barrier"~"^(hedge|fence|wall)$"](' + box + ');' +
+    'way["highway"~"^(footway|path|cycleway|pedestrian|steps|track|service|motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|road)$"](' + box + ');' +
     'way["power"="line"](' + box + ');' +
     'way["railway"~"^(rail|tram|subway|light_rail)$"](' + box + ');' +
     'node["natural"~"^(tree|spring|peak|cave_entrance)$"](' + box + ');' +
     'node["entrance"](' + box + ');' +
     'node["highway"~"^(bus_stop|street_lamp|crossing|traffic_signals|stop)$"](' + box + ');' +
-    'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street|pedestrian|service|road)$"](' + box + ');' +
     'node["railway"~"^(station|halt|tram_stop)$"](' + box + ');' +
     'node["amenity"~"^(bench|waste_basket|fountain|post_box|fire_hydrant|bicycle_parking|drinking_water|shelter|telephone|atm|vending_machine|school|hospital|library|police|fire_station|townhall|marketplace|fuel|restaurant|cafe|fast_food|pharmacy|doctors|dentist|post_office|bank|theatre|cinema|toilets|recycling|charging_station)$"](' + box + ');' +
     'node["barrier"~"^(bollard|gate|lift_gate)$"](' + box + ');' +
@@ -81,36 +79,46 @@ async function fetchOsm(bbox, signal) {
     'node["shop"](' + box + ');' +
     'node["craft"](' + box + ');' +
     'node["historic"](' + box + ');' +
-    'node["natural"="peak"](' + box + ');' +
     'node["emergency"~"^(defibrillator|phone)$"](' + box + ');' +
     'node["tourism"~"^(information|artwork|attraction)$"](' + box + ');' +
-    'node["historic"](' + box + ');' +
     'node["public_transport"="platform"](' + box + ');' +
     ");out center geom;";
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), 18000);
-  const abortParent = () => timeout.abort();
-  signal.addEventListener("abort", abortParent, { once: true });
-  try {
-    const response = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-      body: "data=" + encodeURIComponent(query),
-      signal: timeout.signal
-    });
-    if (!response.ok) throw new Error("Overpass HTTP " + response.status);
-    const data = await response.json();
-    return Array.isArray(data.elements) ? data.elements : [];
-  } catch (error) {
-    if (signal.aborted) throw error;
-    console.warn("EarthView OSM facultatif indisponible :", error);
-    return [];
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener("abort", abortParent);
+  const endpoints = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter"
+  ];
+  let lastError = null;
+  for (const endpoint of endpoints) {
+    if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 26000);
+    const abortParent = () => controller.abort();
+    signal.addEventListener("abort", abortParent, { once: true });
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: "data=" + encodeURIComponent(query),
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error("Overpass HTTP " + response.status);
+      const data = await response.json();
+      if (!Array.isArray(data.elements)) throw new Error("Réponse OSM invalide");
+      console.info("EarthView OSM chargé depuis", endpoint, "·", data.elements.length, "objets");
+      return data.elements;
+    } catch (error) {
+      if (signal.aborted) throw error;
+      lastError = error;
+      console.warn("Relais OSM indisponible, essai du suivant :", endpoint, error);
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abortParent);
+    }
   }
+  console.warn("Tous les relais OSM sont indisponibles :", lastError);
+  return [];
 }
-
 function polygonsOf(geometry) {
   if (!geometry) return [];
   if (geometry.type === "Polygon") return [geometry.coordinates];

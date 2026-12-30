@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0027";
-import { addRealWorldModels } from "./models.js?build=0027";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0028";
+import { addRealWorldModels } from "./models.js?build=0028";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -256,20 +256,20 @@ function collectWindowMatrices(features, world) {
           if(y+0.68>baseY+height-0.18) continue;
           for(let n=1;n<=count;n++){
             const distance=spacing*n;
-            const centerPos=new THREE.Vector3(a.x+tangent.x*distance,y,a.z+tangent.z*distance).addScaledVector(normal,0.055);
+            const centerPos=new THREE.Vector3(a.x+tangent.x*distance,y,a.z+tangent.z*distance).addScaledVector(normal,-0.012);
             const matrix=(offset,scale)=>new THREE.Matrix4().compose(centerPos.clone().add(offset),rotation,scale);
             const sideOffset=0.56, barDepth=0.09;
-            backs.push(matrix(new THREE.Vector3(0,0,0.145),new THREE.Vector3(1.18,1.34,0.07)));
-            jambs.push(matrix(new THREE.Vector3(-sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
-            jambs.push(matrix(new THREE.Vector3(sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
-            lintels.push(matrix(new THREE.Vector3(0,0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));
-            lintels.push(matrix(new THREE.Vector3(0,-0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));
-            sills.push(matrix(new THREE.Vector3(0,-0.66,-0.035),new THREE.Vector3(1.32,0.11,0.23)));
-            glass.push(matrix(new THREE.Vector3(0,0,0.105),new THREE.Vector3(1.00,1.16,0.025)));
+            backs.push(matrix(new THREE.Vector3(0,0,-0.135),new THREE.Vector3(1.12,1.28,0.06)));
+            jambs.push(matrix(new THREE.Vector3(-sideOffset,0,-0.025),new THREE.Vector3(0.065,1.28,0.065)));
+            jambs.push(matrix(new THREE.Vector3(sideOffset,0,-0.025),new THREE.Vector3(0.065,1.28,0.065)));
+            lintels.push(matrix(new THREE.Vector3(0,0.61,-0.025),new THREE.Vector3(1.12,0.065,0.065)));
+            lintels.push(matrix(new THREE.Vector3(0,-0.61,-0.025),new THREE.Vector3(1.12,0.065,0.065)));
+            sills.push(matrix(new THREE.Vector3(0,-0.65,0.035),new THREE.Vector3(1.18,0.075,0.12)));
+            glass.push(matrix(new THREE.Vector3(0,0,-0.075),new THREE.Vector3(0.98,1.12,0.018)));
             const shutterSeed = Math.abs(Math.floor(a.x * 7 + b.z * 11 + n * 13 + floor * 17));
             if (shutterSeed % 5 === 0) {
-              shutters.push(matrix(new THREE.Vector3(-0.72,0,0.035),new THREE.Vector3(0.16,1.20,0.075)));
-              shutters.push(matrix(new THREE.Vector3(0.72,0,0.035),new THREE.Vector3(0.16,1.20,0.075)));
+              shutters.push(matrix(new THREE.Vector3(-0.70,0,-0.005),new THREE.Vector3(0.12,1.12,0.045)));
+              shutters.push(matrix(new THREE.Vector3(0.70,0,-0.005),new THREE.Vector3(0.12,1.12,0.045)));
             }
           }
         }

@@ -506,9 +506,24 @@ function addOsmGeoObjects(group,elements,world,roads=[]) {
   surface(paths,0xaaa79c);surface(water,0x427f98,.22);surface(crossings,0xf4f1e7);
   instances(hedges,0x365a34);instances(fences,0x77766c);shapedInstances(new THREE.CylinderGeometry(.045,.07,1,10),lamps,0x4c5556,.5,.65);instances(lampArms,0x4c5556);instances(lampHeads,0xffe6a8);instances(busPoles,0x777d80);instances(busSigns,0x477b9a);instances(signalHeads,0x303638);instances(signalRed,0xb52c27);instances(signalAmber,0xd18a25);instances(signalGreen,0x388b52);instances(benches,0x72583d);instances(benchBacks,0x72583d);instances(benchLegs,0x343b3c);instances(benchSeatSlats,0x806044);instances(benchBackSlats,0x806044);instances(benchRails,0x343b3c);shapedInstances(new THREE.CylinderGeometry(.38,.42,1,12),hydrants,0xb64c3c,.58);shapedInstances(new THREE.CylinderGeometry(.42,.34,1,12),bins,0x626765,.82);instances(postBoxes,0xb34b3f);shapedInstances(new THREE.CylinderGeometry(.48,.52,1,16),fountains,0x5e8791,.35);instances(bikeRacks,0x555d5e);instances(signals,0x444b4c);
   for(const lamp of lampLights.slice(0,24)){const light=new THREE.PointLight(0xffdca0,0,17,2);light.position.set(lamp.x,lamp.y,lamp.z);light.userData.streetLamp=true;group.add(light);}
-  if(trees.length){const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.2,1,6),new THREE.MeshStandardMaterial({color:0x59432e}),trees.length),crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x42633d,roughness:1}),trees.length);
-    trees.forEach((v,i)=>{const base=world.heightAt(v.x,v.z);trunk.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.42,v.z),new THREE.Quaternion(),new THREE.Vector3(1,v.h*.84,1)));crown.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+v.h*.78,v.z),new THREE.Quaternion(),new THREE.Vector3(v.r,v.h*.42,v.r)));});
-    trunk.instanceMatrix.needsUpdate=true;crown.instanceMatrix.needsUpdate=true;trunk.castShadow=true;crown.castShadow=true;group.add(trunk,crown);
+  if(trees.length){
+    const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.10,.24,1,10),new THREE.MeshStandardMaterial({color:0x59432e,roughness:1}),trees.length);
+    const canopy=new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,11),new THREE.MeshStandardMaterial({color:0x42633d,roughness:1}),trees.length*3);
+    trees.forEach((v,i)=>{
+      const base=world.heightAt(v.x,v.z),trunkHeight=v.h*.72,crownY=base+v.h*.78;
+      trunk.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(v.x,base+trunkHeight*.5,v.z),new THREE.Quaternion(),new THREE.Vector3(1,trunkHeight,1)));
+      const lobes=[[0,0,0,1.05,1,1],[-.42,-.10,.10,.72,.76,.78],[.40,-.08,-.10,.74,.78,.76]];
+      lobes.forEach(([ox,oy,oz,sx,sy,sz],j)=>{
+        const radius=v.r*(j===0?1:.76),matrix=new THREE.Matrix4().compose(
+          new THREE.Vector3(v.x+ox*v.r,crownY+oy*v.r,v.z+oz*v.r),
+          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),i*2.399+j*.9),
+          new THREE.Vector3(radius*sx,v.h*.28*sy,radius*sz));
+        canopy.setMatrixAt(i*3+j,matrix);
+      });
+    });
+    trunk.instanceMatrix.needsUpdate=true;canopy.instanceMatrix.needsUpdate=true;
+    trunk.castShadow=true;canopy.castShadow=true;trunk.receiveShadow=true;canopy.receiveShadow=true;
+    group.add(trunk,canopy);
   }
   for(const e of elements){if(e.type==="way"&&e.tags?.power==="line"&&Array.isArray(e.geometry)){const pts=e.geometry.map(p=>{const v=toLocal([p.lon,p.lat]);return new THREE.Vector3(v.x,world.heightAt(v.x,v.z)+7,v.z);});if(pts.length>1){const g=new THREE.BufferGeometry().setFromPoints(pts),line=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x343b3c}));line.frustumCulled=false;group.add(line);}}}
 }

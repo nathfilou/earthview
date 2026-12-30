@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { getSurfaceTexture } from "./materials.js?build=0019";
+import { getSurfaceTexture } from "./materials.js?build=0027";
 
 const groundTexture = getSurfaceTexture("grass");
 groundTexture.repeat.set(48, 48);
@@ -211,9 +211,11 @@ export function createWorld(scene) {
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.00018;
   sun.shadow.normalBias = 0.025;
-  sun.shadow.radius = 5;
-  sun.shadow.camera.left = sun.shadow.camera.bottom = -90;
-  sun.shadow.camera.right = sun.shadow.camera.top = 90;
+  sun.shadow.radius = 7;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -105;
+  sun.shadow.camera.right = sun.shadow.camera.top = 105;
+  sun.shadow.camera.near = 0.5;
+  sun.shadow.camera.far = 420;
   scene.add(sun);
   const ambient = new THREE.HemisphereLight(0xd9eaff, 0x667052, 1.05);
   scene.add(ambient);

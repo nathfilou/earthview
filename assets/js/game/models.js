@@ -5,7 +5,8 @@ const loader=new GLTFLoader();
 const ANCHOR={lat:50.53071,lon:2.63947};
 const MODEL_URLS={
   lamp:"https://tevy.dev/models/city-street-lamp/v1/lod0.glb",
-  car:"https://mint.gg/free-3d-models/download/black-car.glb"
+  car:"https://mint.gg/free-3d-models/download/black-car.glb",
+  tree:"https://tevy.dev/models/plane-tree/v1/lod2.glb"
 };
 const cache=new Map();
 function loadModel(kind){
@@ -25,6 +26,7 @@ function disposeIfUnused(root){if(root.userData.earthviewDisposed)return;root.us
 export function addRealWorldModels(group,osmElements,roads,world){
   let cancelled=false;
   const lampNodes=osmElements.filter(e=>e.type==="node"&&e.tags?.highway==="street_lamp").slice(0,55);
+  const treeNodes=osmElements.filter(e=>e.type==="node"&&e.tags?.natural==="tree").slice(0,14);
   const segments=roadPoints(roads).filter(s=>{
     const p=s.properties,measured=Number(p.largeur_de_chaussee??p.LARGEUR_DE_CHAUSSEE);
     return (Number.isFinite(measured)&&measured>=5) ||
@@ -46,9 +48,11 @@ export function addRealWorldModels(group,osmElements,roads,world){
       carSpots.push({x:x+nx*side*laneOffset,z:z+nz*side*laneOffset,angle:Math.atan2(dx,dz)});
     }
   }
-  Promise.allSettled([loadModel("lamp"),loadModel("car")]).then(results=>{
+  const modelTasks=[loadModel("lamp"),loadModel("car")];
+  if(treeNodes.length)modelTasks.push(loadModel("tree"));
+  Promise.allSettled(modelTasks).then(results=>{
     if(cancelled||!group.parent)return;
-    const [lampResult,carResult]=results;
+    const [lampResult,carResult,treeResult]=results;
     if(lampResult.status==="fulfilled"){
       const source=lampResult.value;
       for(const node of lampNodes){
@@ -78,6 +82,22 @@ export function addRealWorldModels(group,osmElements,roads,world){
         group.add(model);
       }
     }else console.warn("EarthView modèle de voiture non chargé",carResult.reason);
+    if(treeNodes.length&&treeResult?.status==="fulfilled"){
+      const source=treeResult.value;
+      for(const node of treeNodes){
+        const p=local(node.lon,node.lat),ground=world.heightAt(p.x,p.z);
+        const model=source.clone(true),bounds=new THREE.Box3().setFromObject(model),height=bounds.max.y-bounds.min.y;
+        const requestedHeight=Number(node.tags?.height);
+        const targetHeight=Number.isFinite(requestedHeight)&&requestedHeight>=4&&requestedHeight<=24?requestedHeight:9;
+        if(height>0)model.scale.setScalar(targetHeight/height);
+        model.rotation.y=((Number(node.id)||0)*2.399)% (Math.PI*2);
+        const scaledBounds=new THREE.Box3().setFromObject(model);
+        const centerX=(scaledBounds.min.x+scaledBounds.max.x)*.5,centerZ=(scaledBounds.min.z+scaledBounds.max.z)*.5;
+        model.position.set(p.x-centerX,ground-scaledBounds.min.y,p.z-centerZ);
+        model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+        group.add(model);
+      }
+    }else if(treeNodes.length)console.warn("EarthView modèle d'arbre non chargé",treeResult?.reason);
   });
   return ()=>{cancelled=true;};
 }

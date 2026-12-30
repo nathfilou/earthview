@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0026";
-import { addRealWorldModels } from "./models.js?build=0026";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0027";
+import { addRealWorldModels } from "./models.js?build=0027";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -256,16 +256,16 @@ function collectWindowMatrices(features, world) {
           if(y+0.68>baseY+height-0.18) continue;
           for(let n=1;n<=count;n++){
             const distance=spacing*n;
-            const centerPos=new THREE.Vector3(a.x+tangent.x*distance,y,a.z+tangent.z*distance).addScaledVector(normal,0.085);
+            const centerPos=new THREE.Vector3(a.x+tangent.x*distance,y,a.z+tangent.z*distance).addScaledVector(normal,0.055);
             const matrix=(offset,scale)=>new THREE.Matrix4().compose(centerPos.clone().add(offset),rotation,scale);
             const sideOffset=0.56, barDepth=0.09;
-            backs.push(matrix(new THREE.Vector3(0,0,-0.035),new THREE.Vector3(1.18,1.34,0.07)));
+            backs.push(matrix(new THREE.Vector3(0,0,0.145),new THREE.Vector3(1.18,1.34,0.07)));
             jambs.push(matrix(new THREE.Vector3(-sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
             jambs.push(matrix(new THREE.Vector3(sideOffset,0,0),new THREE.Vector3(0.085,1.34,barDepth)));
             lintels.push(matrix(new THREE.Vector3(0,0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));
             lintels.push(matrix(new THREE.Vector3(0,-0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));
             sills.push(matrix(new THREE.Vector3(0,-0.66,-0.035),new THREE.Vector3(1.32,0.11,0.23)));
-            glass.push(matrix(new THREE.Vector3(0,0,-0.018),new THREE.Vector3(1.00,1.16,0.025)));
+            glass.push(matrix(new THREE.Vector3(0,0,0.105),new THREE.Vector3(1.00,1.16,0.025)));
             const shutterSeed = Math.abs(Math.floor(a.x * 7 + b.z * 11 + n * 13 + floor * 17));
             if (shutterSeed % 5 === 0) {
               shutters.push(matrix(new THREE.Vector3(-0.72,0,0.035),new THREE.Vector3(0.16,1.20,0.075)));
@@ -296,7 +296,7 @@ function addWindowInstances(group, features, world) {
   make(data.shutters,new THREE.MeshStandardMaterial({color:0x465b50,roughness:0.78}));
   make(data.glass,new THREE.MeshPhysicalMaterial({
     color:0x6d8993,roughness:0.16,metalness:0.18,transmission:0.08,
-    transparent:true,opacity:0.9,emissive:0x15232a,emissiveIntensity:0.08
+    transparent:true,opacity:0.94,emissive:0x10191d,emissiveIntensity:0.025,envMapIntensity:1.35
   }));
 }
 
@@ -893,12 +893,12 @@ function buildScene(features, roads, vegetation, water, streams, trees, sports, 
     const geometry = mergeGeometries(geometries, true);
     if (geometry) {
       const mesh = new THREE.Mesh(geometry, renderMaterials[1]);
-      mesh.frustumCulled = false;mesh.castShadow = false;mesh.receiveShadow = true;group.add(mesh);
+      mesh.frustumCulled = false;mesh.castShadow = true;mesh.receiveShadow = true;group.add(mesh);
     }
     const roofGeometry = mergeGeometries(roofGeometries, true);
     if (roofGeometry) {
       const roof = new THREE.Mesh(roofGeometry, renderMaterials[0]);
-      roof.frustumCulled = false;roof.castShadow = false;roof.receiveShadow = true;group.add(roof);
+      roof.frustumCulled = false;roof.castShadow = true;roof.receiveShadow = true;group.add(roof);
     }
   }
   addWindowInstances(group, features, world);

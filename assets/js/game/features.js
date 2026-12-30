@@ -4,9 +4,9 @@ import { addRealWorldModels } from "./models.js?build=0022";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
-const RADIUS = 220;
+const RADIUS = 320;
 const MAX_BUILDINGS = 1400;
-const MAX_ROADS = 1200;
+const MAX_ROADS = 2400;
 const MAX_VEGETATION = 700;
 const MAX_WATER = 250;
 const REFRESH_DISTANCE = 140;
@@ -657,7 +657,7 @@ function makeRoadGeometry(feature, world) {
   for(const line of linesOf(feature.geometry)){
     for(let i=1;i<line.length;i++){
       const a=toLocal(line[i-1]),b=toLocal(line[i]),dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
-      if(len<.5||len>500)continue;
+      if(len<.5||len>5000)continue;
       const nx=-dz/len,nz=dx/len,tx=dx/len,tz=dz/len,half=width*.5;
       const steps=Math.max(1,Math.ceil(len/4));
       let previous=null;
@@ -672,7 +672,7 @@ function makeRoadGeometry(feature, world) {
           ? absoluteZ-world.baseAltitude : terrainCenter;
         const cross=(offset)=>{
           const sx=x+nx*offset,sz=z+nz*offset;
-          return {x:sx,z:sz,y:centerY+(world.heightAt(sx,sz)-terrainCenter)+.10};
+          return {x:sx,z:sz,y:centerY+(world.heightAt(sx,sz)-terrainCenter)+.28};
         };
         const current={left:cross(half),right:cross(-half),curbL:cross(half+.13),curbR:cross(-half-.13),sideL:cross(half+.2),sideLO:cross(half+1.15),sideR:cross(-half-.2),sideRO:cross(-half-1.15),center:cross(0)};
         if(previous){

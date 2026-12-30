@@ -436,7 +436,7 @@ function addOsmGeoObjects(group,elements,world,roads=[]) {
           }
           if(onCarriageway)break;
         }
-        if(onCarriageway && !t.highway && !t.amenity?.includes("traffic")) continue;
+        if(onCarriageway && !["crossing","traffic_signals"].includes(t.highway)) continue;
       }
       const y=world.heightAt(p.x,p.z);
       const box=(h,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+h,p.z),new THREE.Quaternion(),new THREE.Vector3(sx,sy,sz));
@@ -662,7 +662,17 @@ function makeRoadGeometry(feature, world) {
       let previous=null;
       for(let step=0;step<=steps;step++){
         const t=step/steps,x=a.x+dx*t,z=a.z+dz*t;
-        const cross=(offset)=>({x:x+nx*offset,z:z+nz*offset,y:world.heightAt(x+nx*offset,z+nz*offset)+.10});
+        // BD TOPO road axes are 3D: use surveyed Z whenever present,
+        // then drape carriageway edges over the local terrain cross-slope.
+        const za=Number(line[i-1][2]),zb=Number(line[i][2]);
+        const absoluteZ=Number.isFinite(za)&&Number.isFinite(zb)&&za>0&&zb>0 ? za+(zb-za)*t : NaN;
+        const terrainCenter=world.heightAt(x,z);
+        const centerY=Number.isFinite(absoluteZ)&&world.baseAltitude!==null&&absoluteZ-world.baseAltitude>-80&&absoluteZ-world.baseAltitude<250
+          ? absoluteZ-world.baseAltitude : terrainCenter;
+        const cross=(offset)=>{
+          const sx=x+nx*offset,sz=z+nz*offset;
+          return {x:sx,z:sz,y:centerY+(world.heightAt(sx,sz)-terrainCenter)+.10};
+        };
         const current={left:cross(half),right:cross(-half),curbL:cross(half+.13),curbR:cross(-half-.13),sideL:cross(half+.2),sideLO:cross(half+1.15),sideR:cross(-half-.2),sideRO:cross(-half-1.15),center:cross(0)};
         if(previous){
           const d=len/steps;
@@ -886,7 +896,6 @@ function buildScene(features, roads, vegetation, water, streams, trees, sports, 
   addWindowInstances(group, features, world);
   addTreeInstances(group, trees, world);
   addOsmGeoObjects(group, osmElements, world, roads);
-  addRoadVehicles(group, roads, world);
   addOsmEntranceDoors(group, osmElements, features, world);
   makeOsmLandcover(group, osmElements, world);
   addOsmRailways(group, osmElements, world);

@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0021";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0022";
+import { addRealWorldModels } from "./models.js?build=0022";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -899,6 +900,7 @@ function buildScene(features, roads, vegetation, water, streams, trees, sports, 
   addOsmEntranceDoors(group, osmElements, features, world);
   makeOsmLandcover(group, osmElements, world);
   addOsmRailways(group, osmElements, world);
+  addRealWorldModels(group, osmElements, roads, world);
 
   const landGroups = new Map();
   for (const feature of sports) { if (!landGroups.has(0x4e7548)) landGroups.set(0x4e7548, []); landGroups.get(0x4e7548).push(...makeAreaGeometry(feature, world, 0.16)); }

@@ -164,7 +164,7 @@ function loadPolyHavenTexture(asset, channel) {
     remoteTextureLoader.load(url, texture => {
       texture.colorSpace = channel === "diff" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-      texture.anisotropy = 8;
+      texture.anisotropy = 12;
       texture.generateMipmaps = true;
       resolve(texture);
     }, undefined, error => {
@@ -189,7 +189,7 @@ function attachPolyHavenPbr(material, kind) {
     if (diffuse) material.map = diffuse;
     if (normal) {
       material.normalMap = normal;
-      material.normalScale.set(0.52, 0.52);
+      material.normalScale.set(kind === "brick" || kind === "stone" ? 0.68 : 0.42, kind === "brick" || kind === "stone" ? 0.68 : 0.42);
     }
     if (roughness) material.roughnessMap = roughness;
     if (diffuse || normal || roughness) {
@@ -216,11 +216,11 @@ export function getBuildingMaterials(wallKind, roofKind) {
   wallBump.needsUpdate = true;
   const roofMaterial = new THREE.MeshStandardMaterial({
     map: roof, bumpMap: roofBump, bumpScale: roofKind === "tile" || roofKind === "slate" ? 0.12 : 0.045,
-    roughness: 0.9, metalness: 0.02, side: THREE.DoubleSide
+    roughness: 0.92, metalness: roofKind === "metal" ? 0.16 : 0.02, side: THREE.DoubleSide
   });
   const wallMaterial = new THREE.MeshStandardMaterial({
     map: wall, bumpMap: wallBump, bumpScale: wallKind === "brick" || wallKind === "stone" ? 0.075 : 0.035,
-    roughness: 0.94, metalness: 0, side: THREE.DoubleSide
+    roughness: 0.96, metalness: 0, side: THREE.DoubleSide
   });
   attachPolyHavenPbr(wallMaterial, wallKind);
   attachPolyHavenPbr(roofMaterial, roofKind);

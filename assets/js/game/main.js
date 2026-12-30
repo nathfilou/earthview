@@ -171,7 +171,10 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
   player.update(delta, realFeatures.collides);
   weather.update(player.position, delta);
-  cloudTexture.offset.x += delta * (0.00015 + weather.current.wind / 360000);
+  const windAngle=(weather.current.direction||0)*Math.PI/180;
+  const cloudDrift=weather.current.wind/360000;
+  cloudTexture.offset.x += delta * cloudDrift * Math.sin(windAngle);
+  cloudTexture.offset.y += delta * cloudDrift * Math.cos(windAngle);
   if ((frame++ % 3) === 0) world.update(player.position);
   if ((frame % 30) === 0) realFeatures.update(player.position);
   renderer.render(scene, camera);

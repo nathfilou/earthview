@@ -82,7 +82,7 @@ function updateEnvironment() {
   const moonVector=sunVector.clone().multiplyScalar(-1);moonDisc.position.copy(moonVector).multiplyScalar(690);
   const phase=((now.getTime()/86400000-10957.5)/29.530588%1+1)%1;moonDisc.visible=moonVector.y>-.04;moonDisc.scale.setScalar(phase < 0.08 || phase > 0.92 ? 0.35 : phase < 0.22 || phase > 0.78 ? 0.72 : 1);
   moonLight.position.copy(moonVector).multiplyScalar(160);moonLight.intensity=moonDisc.visible ? 0.015+0.055*(1-Math.abs(phase-.5)*2) : 0;
-  const sky=new THREE.Color().setHSL(.57,.34,.025+daylight*.48);scene.fog.color.copy(sky);
+  const skyColor=new THREE.Color().setHSL(.57,.34,.025+daylight*.48);scene.fog.color.copy(skyColor);
   cloudDome.position.copy(player.position);
   $("world-clock").textContent=now.toLocaleTimeString("fr-FR");$("day-phase").textContent=up<-.08?"Nuit":up<.08?"Aube / crépuscule":daylight<.35?"Lumière rasante":"Jour";
 }

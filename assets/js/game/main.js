@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { Sky } from "three/addons/objects/Sky.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
-const BUILD_NUMBER = "0030";
-import { createWorld } from "./world.js?build=0030";
-import { createPlayer } from "./player.js?build=0030";
-import { createRealFeatures } from "./features.js?build=0030";
-import { createWeather } from "./weather.js?build=0030";
+const BUILD_NUMBER = "0031";
+import { createWorld } from "./world.js?build=0031";
+import { createPlayer } from "./player.js?build=0031";
+import { createRealFeatures } from "./features.js?build=0031";
+import { createWeather } from "./weather.js?build=0031";
 
 const $ = id => document.getElementById(id);
 const status = $("game-status");

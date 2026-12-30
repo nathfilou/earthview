@@ -126,11 +126,11 @@ export function createPlayer(scene, camera, domElement, world) {
       group.visible = name === vehicle;
       if (name === vehicle) {
         group.position.set(position.x, position.y, position.z);
-        group.rotation.y = yaw.value;
+        group.rotation.y = yaw.value + Math.PI;
       }
     }
 
-    const eyeHeight = vehicle === "car" ? 1.42 : vehicle === "bicycle" ? 1.45 : vehicle === "fly" ? 0 : (mode === "first" ? 1.62 : 1.55);
+    const eyeHeight = vehicle === "car" ? 1.42 : vehicle === "bicycle" ? 1.45 : vehicle === "fly" ? 1.62 : (mode === "first" ? 1.62 : 1.55);
     const target = position.clone().add(new THREE.Vector3(0, eyeHeight, 0));
     if (mode === "first") {
       camera.position.copy(target);

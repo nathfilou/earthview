@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { Sky } from "three/addons/objects/Sky.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
-const BUILD_NUMBER = "0029";
-import { createWorld } from "./world.js?build=0029";
-import { createPlayer } from "./player.js?build=0029";
-import { createRealFeatures } from "./features.js?build=0029";
-import { createWeather } from "./weather.js?build=0029";
+const BUILD_NUMBER = "0030";
+import { createWorld } from "./world.js?build=0030";
+import { createPlayer } from "./player.js?build=0030";
+import { createRealFeatures } from "./features.js?build=0030";
+import { createWeather } from "./weather.js?build=0030";
 
 const $ = id => document.getElementById(id);
 const status = $("game-status");
@@ -125,6 +125,10 @@ $("camera-mode").addEventListener("click", () => {
   $("camera-mode").textContent = player.mode === "first" ? "Vue : première personne" : "Vue : troisième personne";
 });
 
+document.addEventListener("keydown", event => {
+  if(event.code==="KeyE"&&!event.repeat&&player.vehicle==="car"&&realFeatures.isNearFuelStation(player.position)) player.refuel();
+});
+
 const vehiclePanel = $("vehicle-panel");
 const vehicleStatus = $("vehicle-status");
 $("vehicle-open")?.addEventListener("click", () => { vehiclePanel.hidden = !vehiclePanel.hidden; });
@@ -170,6 +174,9 @@ function animate() {
   animationId = requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
   player.update(delta, realFeatures.collides);
+  realFeatures.updateTraffic(delta);
+  const fuelNode=$("fuel-status");
+  if(fuelNode) fuelNode.textContent=player.vehicle==="car" ? (realFeatures.isNearFuelStation(player.position) ? `Essence ${Math.round(player.fuel)}% · E pour faire le plein` : `Essence ${Math.round(player.fuel)}%`) : "Disponible en voiture · stations réelles";
   weather.update(player.position, delta);
   const windAngle=(weather.current.direction||0)*Math.PI/180;
   const cloudDrift=weather.current.wind/360000;

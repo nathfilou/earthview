@@ -200,52 +200,26 @@ function makeBuildingGeometry(feature, world) {
   const materials = buildingMaterialKinds(properties);
   const roofGeometries = [];
   for (const polygon of polygonsOf(feature.geometry)) {
-    const ring=polygon[0];
-    if(!ring||ring.length<4)continue;
-    const points=ring.map(toLocal);
+    const outer=polygon[0];
+    if(!outer||outer.length<4)continue;
+    const points=outer.map(toLocal);
     const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,z:a.z+p.z/points.length}),{x:0,z:0});
+    const shape=new THREE.Shape();
+    shape.moveTo(points[0].x,-points[0].z);
+    for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,-points[i].z);
+    shape.closePath();
+    for(const hole of polygon.slice(1)){
+      if(!hole||hole.length<4)continue;
+      const ring=hole.map(toLocal),path=new THREE.Path();
+      path.moveTo(ring[0].x,-ring[0].z);
+      for(let i=1;i<ring.length;i++)path.lineTo(ring[i].x,-ring[i].z);
+      path.closePath();shape.holes.push(path);
+    }
     const baseY=buildingBaseY(properties,center,world)+height;
-    const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
-    const minZ=Math.min(...points.map(p=>p.z)),maxZ=Math.max(...points.map(p=>p.z));
-    const spanX=maxX-minX,spanZ=maxZ-minZ;
-    const ridgeAlongX=spanX>=spanZ;
-    const ridgeMin=ridgeAlongX?minX:minZ,ridgeMax=ridgeAlongX?maxX:maxZ;
-    const crossMin=ridgeAlongX?minZ:minX,crossMax=ridgeAlongX?maxZ:maxX;
-    const crossSpan=Math.max(2,crossMax-crossMin),roofRise=Math.max(.55,Math.min(2.8,crossSpan*.28));
-    const eave=.22,positions=[],uvs=[],indices=[];
-    const ridgePoint=(p)=>{
-      const along=ridgeAlongX?THREE.MathUtils.clamp(p.x,ridgeMin,ridgeMax):THREE.MathUtils.clamp(p.z,ridgeMin,ridgeMax);
-      return ridgeAlongX?{x:along,y:baseY+roofRise,z:center.z}:{x:center.x,y:baseY+roofRise,z:along};
-    };
-    for(let i=1;i<points.length;i++){
-      const a=points[i-1],b=points[i];
-      const ra=ridgePoint(a),rb=ridgePoint(b);
-      const sideA=ridgeAlongX?a.z-center.z:a.x-center.x;
-      const sideB=ridgeAlongX?b.z-center.z:b.x-center.x;
-      const edgeA={x:a.x+(sideA<0?-eave:eave)*(ridgeAlongX?0:1),y:baseY+.035,z:a.z+(sideA<0?-eave:eave)*(ridgeAlongX?1:0)};
-      const edgeB={x:b.x+(sideB<0?-eave:eave)*(ridgeAlongX?0:1),y:baseY+.035,z:b.z+(sideB<0?-eave:eave)*(ridgeAlongX?1:0)};
-      const base=positions.length/3;
-      positions.push(edgeA.x,edgeA.y,edgeA.z,edgeB.x,edgeB.y,edgeB.z,rb.x,rb.y,rb.z,ra.x,ra.y,ra.z);
-      uvs.push(edgeA.x/2,edgeA.z/2,edgeB.x/2,edgeB.z/2,rb.x/2,rb.z/2,ra.x/2,ra.z/2);
-      indices.push(base,base+1,base+2,base,base+2,base+3);
-    }
-    if (ridgeMax - ridgeMin > 2) {
-      const alongA = ridgeMin + 0.18, alongB = ridgeMax - 0.18;
-      const halfCap = 0.075, capY = baseY + roofRise + 0.055, base = positions.length / 3;
-      if (ridgeAlongX) {
-        positions.push(alongA,capY,center.z-halfCap, alongB,capY,center.z-halfCap,
-          alongB,capY,center.z+halfCap, alongA,capY,center.z+halfCap);
-      } else {
-        positions.push(center.x-halfCap,capY,alongA, center.x+halfCap,capY,alongA,
-          center.x+halfCap,capY,alongB, center.x-halfCap,capY,alongB);
-      }
-      uvs.push(alongA/2,0,alongB/2,0,alongB/2,1,alongA/2,1);
-      indices.push(base,base+1,base+2,base,base+2,base+3);
-    }
-    const roof=new THREE.BufferGeometry();
-    roof.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-    roof.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
-    roof.setIndex(indices);roof.computeVertexNormals();
+    const roof=new THREE.ShapeGeometry(shape);
+    roof.rotateX(-Math.PI/2);
+    roof.translate(0,baseY+0.035,0);
+    roof.computeVertexNormals();
     roofGeometries.push(roof);
   }
   return { geometries, roofGeometries, materialKey: materials.wall + "|" + materials.roof, materials };

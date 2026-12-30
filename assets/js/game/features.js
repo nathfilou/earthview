@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0023";
-import { addRealWorldModels } from "./models.js?build=0023";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0024";
+import { addRealWorldModels } from "./models.js?build=0024";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -229,6 +229,19 @@ function makeBuildingGeometry(feature, world) {
       uvs.push(edgeA.x/2,edgeA.z/2,edgeB.x/2,edgeB.z/2,rb.x/2,rb.z/2,ra.x/2,ra.z/2);
       indices.push(base,base+1,base+2,base,base+2,base+3);
     }
+    if (ridgeMax - ridgeMin > 2) {
+      const alongA = ridgeMin + 0.18, alongB = ridgeMax - 0.18;
+      const halfCap = 0.075, capY = baseY + roofRise + 0.055, base = positions.length / 3;
+      if (ridgeAlongX) {
+        positions.push(alongA,capY,center.z-halfCap, alongB,capY,center.z-halfCap,
+          alongB,capY,center.z+halfCap, alongA,capY,center.z+halfCap);
+      } else {
+        positions.push(center.x-halfCap,capY,alongA, center.x+halfCap,capY,alongA,
+          center.x+halfCap,capY,alongB, center.x-halfCap,capY,alongB);
+      }
+      uvs.push(alongA/2,0,alongB/2,0,alongB/2,1,alongA/2,1);
+      indices.push(base,base+1,base+2,base,base+2,base+3);
+    }
     const roof=new THREE.BufferGeometry();
     roof.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
     roof.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
@@ -239,7 +252,7 @@ function makeBuildingGeometry(feature, world) {
 }
 
 function collectWindowMatrices(features, world) {
-  const jambs = [], lintels = [], sills = [], glass = [], backs = [];
+  const jambs = [], lintels = [], sills = [], glass = [], backs = [], shutters = [];
   const unit = new THREE.Vector3(1, 0, 0);
   for (const feature of features) {
     const properties = feature.properties || {};
@@ -279,12 +292,17 @@ function collectWindowMatrices(features, world) {
             lintels.push(matrix(new THREE.Vector3(0,-0.64,0),new THREE.Vector3(1.2,0.085,barDepth)));
             sills.push(matrix(new THREE.Vector3(0,-0.66,-0.035),new THREE.Vector3(1.32,0.11,0.23)));
             glass.push(matrix(new THREE.Vector3(0,0,-0.018),new THREE.Vector3(1.00,1.16,0.025)));
+            const shutterSeed = Math.abs(Math.floor(a.x * 7 + b.z * 11 + n * 13 + floor * 17));
+            if (shutterSeed % 5 === 0) {
+              shutters.push(matrix(new THREE.Vector3(-0.72,0,0.035),new THREE.Vector3(0.16,1.20,0.075)));
+              shutters.push(matrix(new THREE.Vector3(0.72,0,0.035),new THREE.Vector3(0.16,1.20,0.075)));
+            }
           }
         }
       }
     }
   }
-  return {jambs,lintels,sills,glass,backs};
+  return {jambs,lintels,sills,glass,backs,shutters};
 }
 
 function addWindowInstances(group, features, world) {
@@ -301,6 +319,7 @@ function addWindowInstances(group, features, world) {
   make(data.jambs,new THREE.MeshStandardMaterial({color:0xe1ded2,roughness:0.72,metalness:0.04}));
   make(data.lintels,new THREE.MeshStandardMaterial({color:0xe1ded2,roughness:0.72,metalness:0.04}));
   make(data.sills,new THREE.MeshStandardMaterial({color:0x9b9a91,roughness:0.9}));
+  make(data.shutters,new THREE.MeshStandardMaterial({color:0x465b50,roughness:0.78}));
   make(data.glass,new THREE.MeshPhysicalMaterial({
     color:0x6d8993,roughness:0.16,metalness:0.18,transmission:0.08,
     transparent:true,opacity:0.9,emissive:0x15232a,emissiveIntensity:0.08
@@ -310,34 +329,36 @@ function addWindowInstances(group, features, world) {
 function addTreeInstances(group, treeFeatures, world) {
   const points = treeFeatures.filter(feature => feature.geometry?.type === "Point" && feature.geometry.coordinates?.length >= 2).slice(0, 650);
   if (!points.length) return;
-  const trunkGeometry = new THREE.CylinderGeometry(0.13, 0.2, 2.4, 6);
-  const crownGeometry = new THREE.IcosahedronGeometry(1, 2);
-  const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x59402b, roughness: 1 });
-  const crownMaterial = new THREE.MeshStandardMaterial({ color: 0x41633b, roughness: 1 });
-  const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, points.length);
-  const crowns = new THREE.InstancedMesh(crownGeometry, crownMaterial, points.length);
+  const trunkGeometry = new THREE.CylinderGeometry(0.10, 0.24, 1, 10, 1);
+  const crownGeometry = new THREE.SphereGeometry(1, 14, 11);
+  const trunks = new THREE.InstancedMesh(trunkGeometry, new THREE.MeshStandardMaterial({ color: 0x59402b, roughness: 1 }), points.length);
+  const crowns = new THREE.InstancedMesh(crownGeometry, new THREE.MeshStandardMaterial({ color: 0x41633b, roughness: 1 }), points.length * 3);
   const dummy = new THREE.Object3D();
+  let crownIndex = 0;
   points.forEach((feature, index) => {
-    const position = toLocal(feature.geometry.coordinates);
-    const base = world.heightAt(position.x, position.z);
-    const scale = 0.75 + ((index * 37) % 51) / 100;
-    dummy.position.set(position.x, base + 1.2 * scale, position.z);
-    dummy.scale.setScalar(scale);
+    const p = toLocal(feature.geometry.coordinates), base = world.heightAt(p.x, p.z);
+    const scale = 0.78 + ((index * 37) % 51) / 100, height = 5.2 * scale;
+    dummy.position.set(p.x, base + height * 0.42, p.z);
+    dummy.scale.set(1, height * 0.84, 1);
+    dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     trunks.setMatrixAt(index, dummy.matrix);
-    dummy.position.y = base + 4.0 * scale;
-    dummy.scale.set(1.9*scale,2.4*scale,1.9*scale);
-    dummy.rotation.y = (index * 2.399) % (Math.PI * 2);
-    dummy.updateMatrix();
-    crowns.setMatrixAt(index, dummy.matrix);
-    const shade = 0.82 + ((index * 13) % 30) / 100;
-    crowns.setColorAt(index, new THREE.Color(0.28 * shade, 0.43 * shade, 0.25 * shade));
+    const lobes = [[0,0,0,1.05,1.02,1.02],[-0.78,-0.22,0.12,0.76,0.78,0.82],[0.72,-0.16,-0.10,0.78,0.82,0.78]];
+    for (const [ox,oy,oz,sx,sy,sz] of lobes) {
+      dummy.position.set(p.x + ox*scale, base + height*0.80 + oy*scale, p.z + oz*scale);
+      dummy.scale.set(1.75*scale*sx, 1.75*scale*sy, 1.75*scale*sz);
+      dummy.rotation.y = (index * 2.399 + crownIndex) % (Math.PI * 2);
+      dummy.updateMatrix();
+      crowns.setMatrixAt(crownIndex, dummy.matrix);
+      const shade = 0.82 + ((index * 13 + crownIndex * 7) % 30) / 100;
+      crowns.setColorAt(crownIndex, new THREE.Color(0.28*shade,0.43*shade,0.25*shade));
+      crownIndex++;
+    }
   });
   trunks.instanceMatrix.needsUpdate = true;
   crowns.instanceMatrix.needsUpdate = true;
-  crowns.castShadow = true;
-  crowns.receiveShadow = true;
-  trunks.castShadow = true;
+  trunks.castShadow = crowns.castShadow = true;
+  trunks.receiveShadow = crowns.receiveShadow = true;
   group.add(trunks, crowns);
 }
 

@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0022";
-import { addRealWorldModels } from "./models.js?build=0022";
+import { getBuildingMaterials, getRoadMaterial } from "./materials.js?build=0023";
+import { addRealWorldModels } from "./models.js?build=0023";
 
 const WFS = "https://data.geopf.fr/wfs/ows";
 const ANCHOR = { lat: 50.53071, lon: 2.63947 };
@@ -200,20 +200,35 @@ function makeBuildingGeometry(feature, world) {
   const materials = buildingMaterialKinds(properties);
   const roofGeometries = [];
   for (const polygon of polygonsOf(feature.geometry)) {
-    const ring = polygon[0];
-    if (!ring || ring.length < 4) continue;
-    const points = ring.map(toLocal);
-    const center = points.reduce((a,p)=>({x:a.x+p.x/points.length,z:a.z+p.z/points.length}),{x:0,z:0});
-    const baseY = buildingBaseY(properties, center, world) + height;
+    const ring=polygon[0];
+    if(!ring||ring.length<4)continue;
+    const points=ring.map(toLocal);
+    const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,z:a.z+p.z/points.length}),{x:0,z:0});
+    const baseY=buildingBaseY(properties,center,world)+height;
     const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
     const minZ=Math.min(...points.map(p=>p.z)),maxZ=Math.max(...points.map(p=>p.z));
-    const roofRise = Math.max(0.65,Math.min(2.4,Math.min(maxX-minX,maxZ-minZ)*0.22));
-    const positions=[],uvs=[],indices=[];
-    const apexIndex=0;
-    positions.push(center.x,baseY+roofRise,center.z);
-    uvs.push(center.x/2,center.z/2);
-    for(const point of points){positions.push(point.x,baseY+0.035,point.z);uvs.push(point.x/2,point.z/2);}
-    for(let i=0;i<points.length;i++)indices.push(apexIndex,i+1,(i+1)%points.length+1);
+    const spanX=maxX-minX,spanZ=maxZ-minZ;
+    const ridgeAlongX=spanX>=spanZ;
+    const ridgeMin=ridgeAlongX?minX:minZ,ridgeMax=ridgeAlongX?maxX:maxZ;
+    const crossMin=ridgeAlongX?minZ:minX,crossMax=ridgeAlongX?maxZ:maxX;
+    const crossSpan=Math.max(2,crossMax-crossMin),roofRise=Math.max(.55,Math.min(2.8,crossSpan*.28));
+    const eave=.22,positions=[],uvs=[],indices=[];
+    const ridgePoint=(p)=>{
+      const along=ridgeAlongX?THREE.MathUtils.clamp(p.x,ridgeMin,ridgeMax):THREE.MathUtils.clamp(p.z,ridgeMin,ridgeMax);
+      return ridgeAlongX?{x:along,y:baseY+roofRise,z:center.z}:{x:center.x,y:baseY+roofRise,z:along};
+    };
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i];
+      const ra=ridgePoint(a),rb=ridgePoint(b);
+      const sideA=ridgeAlongX?a.z-center.z:a.x-center.x;
+      const sideB=ridgeAlongX?b.z-center.z:b.x-center.x;
+      const edgeA={x:a.x+(sideA<0?-eave:eave)*(ridgeAlongX?0:1),y:baseY+.035,z:a.z+(sideA<0?-eave:eave)*(ridgeAlongX?1:0)};
+      const edgeB={x:b.x+(sideB<0?-eave:eave)*(ridgeAlongX?0:1),y:baseY+.035,z:b.z+(sideB<0?-eave:eave)*(ridgeAlongX?1:0)};
+      const base=positions.length/3;
+      positions.push(edgeA.x,edgeA.y,edgeA.z,edgeB.x,edgeB.y,edgeB.z,rb.x,rb.y,rb.z,ra.x,ra.y,ra.z);
+      uvs.push(edgeA.x/2,edgeA.z/2,edgeB.x/2,edgeB.z/2,rb.x/2,rb.z/2,ra.x/2,ra.z/2);
+      indices.push(base,base+1,base+2,base,base+2,base+3);
+    }
     const roof=new THREE.BufferGeometry();
     roof.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
     roof.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));

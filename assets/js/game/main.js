@@ -102,6 +102,7 @@ $("camera-mode").addEventListener("click", () => {
 
 const vehiclePanel = $("vehicle-panel");
 const vehicleStatus = $("vehicle-status");
+$("vehicle-open")?.addEventListener("click", () => { vehiclePanel.hidden = !vehiclePanel.hidden; });
 function chooseVehicle(name) {
   player.setVehicle(name);
   const labels = { walk: "À pied", bicycle: "Vélo", car: "Voiture", fly: "Vol libre" };

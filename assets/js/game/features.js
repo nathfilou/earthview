@@ -497,7 +497,7 @@ function addOsmGeoObjects(group,elements,world,roads=[]) {
       if(t.amenity==="fountain")fountains.push(box(.45,.9,.9,.9));
       if(t.amenity==="bicycle_parking")bikeRacks.push(box(.55,1.2,.9,.12));
       if(t.highway==="traffic_signals"){signals.push(box(2.1,.09,4.2,.09));signalHeads.push(box(4.05,.16,.48,.2));signalRed.push(box(4.17,.055,.10,.10));signalAmber.push(box(4.05,.055,.10,.10));signalGreen.push(box(3.93,.055,.10,.10));}
-      if(t.natural==="tree")trees.push({x:p.x,z:p.z,h:Math.max(3,Math.min(18,parseFloat(t.height)||7)),r:Math.max(1.1,Math.min(5,(parseFloat(t.diameter_crown)||4)/2))});
+
     }
   }
   const surface=(data,color,roughness=1)=>{if(!data.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(data.p,3));g.setIndex(data.i);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness,side:THREE.DoubleSide}));m.frustumCulled=false;m.receiveShadow=true;group.add(m);};

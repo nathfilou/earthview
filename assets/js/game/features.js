@@ -69,6 +69,9 @@ async function fetchOsm(bbox, signal) {
     'way["power"="line"](' + box + ');' +
     'way["railway"~"^(rail|tram|subway|light_rail)$"](' + box + ');' +
     'node["natural"~"^(tree|spring|peak|cave_entrance)$"](' + box + ');' +
+    'way["natural"="tree_row"](' + box + ');' +
+    'way["junction"="roundabout"](' + box + ');' +
+    'way["highway"="crossing"](' + box + ');' +
     'node["entrance"](' + box + ');' +
     'node["highway"~"^(bus_stop|street_lamp|crossing|traffic_signals|stop)$"](' + box + ');' +
     'node["railway"~"^(station|halt|tram_stop)$"](' + box + ');' +
@@ -308,40 +311,54 @@ function addWindowInstances(group, features, world) {
   }));
 }
 
-function addTreeInstances(group, treeFeatures, world) {
-  const points = treeFeatures.filter(feature => feature.geometry?.type === "Point" && feature.geometry.coordinates?.length >= 2).slice(0, 650);
-  if (!points.length) return;
-  const trunkGeometry = new THREE.CylinderGeometry(0.10, 0.24, 1, 10, 1);
-  const crownGeometry = new THREE.SphereGeometry(1, 14, 11);
-  const trunks = new THREE.InstancedMesh(trunkGeometry, new THREE.MeshStandardMaterial({ color: 0x59402b, roughness: 1 }), points.length);
-  const crowns = new THREE.InstancedMesh(crownGeometry, new THREE.MeshStandardMaterial({ color: 0x41633b, roughness: 1 }), points.length * 3);
-  const dummy = new THREE.Object3D();
-  let crownIndex = 0;
-  points.forEach((feature, index) => {
-    const p = toLocal(feature.geometry.coordinates), base = world.heightAt(p.x, p.z);
-    const scale = 0.78 + ((index * 37) % 51) / 100, height = 5.2 * scale;
-    dummy.position.set(p.x, base + height * 0.42, p.z);
-    dummy.scale.set(1, height * 0.84, 1);
-    dummy.rotation.set(0, 0, 0);
-    dummy.updateMatrix();
-    trunks.setMatrixAt(index, dummy.matrix);
-    const lobes = [[0,0,0,1.05,1.02,1.02],[-0.78,-0.22,0.12,0.76,0.78,0.82],[0.72,-0.16,-0.10,0.78,0.82,0.78]];
-    for (const [ox,oy,oz,sx,sy,sz] of lobes) {
-      dummy.position.set(p.x + ox*scale, base + height*0.80 + oy*scale, p.z + oz*scale);
-      dummy.scale.set(1.75*scale*sx, 1.75*scale*sy, 1.75*scale*sz);
-      dummy.rotation.y = (index * 2.399 + crownIndex) % (Math.PI * 2);
-      dummy.updateMatrix();
-      crowns.setMatrixAt(crownIndex, dummy.matrix);
-      const shade = 0.82 + ((index * 13 + crownIndex * 7) % 30) / 100;
-      crowns.setColorAt(crownIndex, new THREE.Color(0.28*shade,0.43*shade,0.25*shade));
-      crownIndex++;
+function addTreeInstances(group, treeFeatures, world, osmElements = [], vegetation = []) {
+  const positions=[],seen=new Set();
+  const add=(lon,lat)=>{
+    if(!Number.isFinite(lon)||!Number.isFinite(lat))return;
+    const p=toLocal([lon,lat]);if(Math.abs(p.x)>RADIUS+35||Math.abs(p.z)>RADIUS+35)return;
+    const key=Math.round(p.x/3)+":"+Math.round(p.z/3);if(seen.has(key))return;
+    seen.add(key);positions.push(p);
+  };
+  for(const feature of treeFeatures)if(feature.geometry?.type==="Point")add(feature.geometry.coordinates?.[0],feature.geometry.coordinates?.[1]);
+  const forestRings=[];
+  for(const e of osmElements){
+    const t=e.tags||{};
+    if(e.type==="node"&&t.natural==="tree")add(e.lon,e.lat);
+    if(e.type==="way"&&Array.isArray(e.geometry)){
+      if(t.natural==="tree_row"){
+        for(let i=1;i<e.geometry.length;i++){
+          const a=e.geometry[i-1],b=e.geometry[i],pa=toLocal([a.lon,a.lat]),pb=toLocal([b.lon,b.lat]),count=Math.max(1,Math.floor(Math.hypot(pb.x-pa.x,pb.z-pa.z)/7));
+          for(let n=0;n<=count;n++){const q=n/count;add(a.lon+(b.lon-a.lon)*q,a.lat+(b.lat-a.lat)*q);}
+        }
+      }
+      if(t.landuse==="forest"||t.natural==="wood"||t.natural==="forest")forestRings.push(e.geometry.map(q=>toLocal([q.lon,q.lat])));
     }
+  }
+  for(const feature of vegetation){
+    const nature=String(feature.properties?.nature??feature.properties?.NATURE??"").toLowerCase();
+    if(/forêt|foret|bois|arbor/.test(nature))for(const poly of polygonsOf(feature.geometry))if(poly[0])forestRings.push(poly[0].map(toLocal));
+  }
+  for(const ring of forestRings){
+    if(ring.length<4||positions.length>=2100)continue;
+    const minX=Math.min(...ring.map(v=>v.x)),maxX=Math.max(...ring.map(v=>v.x)),minZ=Math.min(...ring.map(v=>v.z)),maxZ=Math.max(...ring.map(v=>v.z));
+    const step=10.5,seed=Math.abs(Math.round(minX*13+minZ*7))%997;
+    for(let z=minZ+step/2;z<maxZ&&positions.length<2100;z+=step)for(let x=minX+step/2;x<maxX&&positions.length<2100;x+=step){
+      const jx=Math.sin((x+seed)*12.9898+(z-seed)*78.233)*1.1,jz=Math.cos((z+seed)*9.113+(x-seed)*41.71)*1.1;
+      if(pointInRing(x+jx,z+jz,ring))add(ANCHOR.lon+(x+jx)/(111320*Math.cos(ANCHOR.lat*Math.PI/180)),ANCHOR.lat+(z+jz)/111320);
+    }
+  }
+  const points=positions.slice(0,2100);if(!points.length)return;
+  const trunkGeometry=new THREE.CylinderGeometry(.10,.24,1,9,1),crownGeometry=new THREE.SphereGeometry(1,12,9);
+  const trunks=new THREE.InstancedMesh(trunkGeometry,new THREE.MeshStandardMaterial({color:0x59402b,roughness:1}),points.length);
+  const crowns=new THREE.InstancedMesh(crownGeometry,new THREE.MeshStandardMaterial({color:0x41633b,roughness:1}),points.length*3);
+  const dummy=new THREE.Object3D();let crownIndex=0;
+  points.forEach((p,index)=>{
+    const base=world.heightAt(p.x,p.z),scale=.78+((index*37)%51)/100,height=5.2*scale;
+    dummy.position.set(p.x,base+height*.42,p.z);dummy.scale.set(1,height*.84,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();trunks.setMatrixAt(index,dummy.matrix);
+    const lobes=[[0,0,0,1.05,1.02,1.02],[-.78,-.22,.12,.76,.78,.82],[.72,-.16,-.10,.78,.82,.78]];
+    for(const [ox,oy,oz,sx,sy,sz] of lobes){dummy.position.set(p.x+ox*scale,base+height*.80+oy*scale,p.z+oz*scale);dummy.scale.set(1.75*scale*sx,1.75*scale*sy,1.75*scale*sz);dummy.rotation.y=(index*2.399+crownIndex)%(Math.PI*2);dummy.updateMatrix();crowns.setMatrixAt(crownIndex,dummy.matrix);const shade=.82+((index*13+crownIndex*7)%30)/100;crowns.setColorAt(crownIndex,new THREE.Color(.28*shade,.43*shade,.25*shade));crownIndex++;}
   });
-  trunks.instanceMatrix.needsUpdate = true;
-  crowns.instanceMatrix.needsUpdate = true;
-  trunks.castShadow = crowns.castShadow = true;
-  trunks.receiveShadow = crowns.receiveShadow = true;
-  group.add(trunks, crowns);
+  trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;trunks.castShadow=crowns.castShadow=true;trunks.receiveShadow=crowns.receiveShadow=true;group.add(trunks,crowns);
 }
 
 function roadWidth(properties) {
@@ -407,7 +424,7 @@ function makeAreaGeometry(feature, world, offset = 0.16) {
 }
 
 function addOsmGeoObjects(group,elements,world,roads=[]) {
-  const paths={p:[],i:[]},water={p:[],i:[]},crossings={p:[],i:[]},hedges=[],fences=[],lamps=[],lampHeads=[],lampArms=[],lampLights=[],signalHeads=[],signalRed=[],signalAmber=[],signalGreen=[],benches=[],benchBacks=[],benchLegs=[],benchSeatSlats=[],benchBackSlats=[],benchRails=[],busPoles=[],busSigns=[],hydrants=[],bins=[],postBoxes=[],fountains=[],bikeRacks=[],signals=[];
+  const paths={p:[],i:[]},water={p:[],i:[]},crossings={p:[],i:[]},parkingLines={p:[],i:[]},waterWalls={p:[],i:[]},fuelStations=[],roundaboutIslands=[],roundaboutCurbs=[],hedges=[],fences=[],lamps=[],lampHeads=[],lampArms=[],lampLights=[],signalHeads=[],signalRed=[],signalAmber=[],signalGreen=[],benches=[],benchBacks=[],benchLegs=[],benchSeatSlats=[],benchBackSlats=[],benchRails=[],busPoles=[],busSigns=[],hydrants=[],bins=[],postBoxes=[],fountains=[],bikeRacks=[],signals=[];
   const strip=(target,a,b,width)=>{
     const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<0.5||len>250)return;
     const nx=-dz/len*width/2,nz=dx/len*width/2,ya=world.heightAt(a.x,a.z)+0.2,yb=world.heightAt(b.x,b.z)+0.2,s=target.p.length/3;
@@ -428,7 +445,11 @@ function addOsmGeoObjects(group,elements,world,roads=[]) {
     }
     if(e.type==="way"&&Array.isArray(e.geometry)&&e.geometry.length>1){
       const pts=e.geometry.map(p=>toLocal([p.lon,p.lat]));
-      if(t.waterway){const w=parseFloat(t.width)||(["river","canal"].includes(t.waterway)?5:t.waterway==="stream"?1.5:0.8);for(let i=1;i<pts.length;i++)strip(water,pts[i-1],pts[i],Math.min(18,w));}
+      if(t.highway==="crossing"&&pts.length>1){const mid=pts[Math.floor(pts.length/2)],a=pts[0],b=pts[pts.length-1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len>.5){const tx=dx/len,tz=dz/len,nx=-tz,nz=tx,base=world.heightAt(mid.x,mid.z)+.25;for(let stripe=-3;stripe<=3;stripe++){const along=stripe*.58,cx=mid.x+tx*along,cz=mid.z+tz*along,half=2.8,s=crossings.p.length/3;crossings.p.push(cx+nx*half,base,cz+nz*half,cx-nx*half,base,cz-nz*half,cx+nx*half,base+.012,cz+nz*half,cx-nx*half,base+.012,cz-nz*half);crossings.i.push(s,s+2,s+1,s+2,s+3,s+1);}}}
+      if(t.junction==="roundabout"&&pts.length>5){const center=pts.reduce((v,q)=>({x:v.x+q.x/pts.length,z:v.z+q.z/pts.length}),{x:0,z:0}),radius=pts.reduce((v,q)=>v+Math.hypot(q.x-center.x,q.z-center.z),0)/pts.length-roadWidth(t)*.62;if(radius>2.5&&radius<45){const y=world.heightAt(center.x,center.z)+.30;roundaboutIslands.push(new THREE.Matrix4().compose(new THREE.Vector3(center.x,y,center.z),new THREE.Quaternion(),new THREE.Vector3(radius*2,.18,radius*2)));roundaboutCurbs.push({x:center.x,z:center.z,y,radius});}}
+      if(t.amenity==="fuel"&&pts.length>2){const center=pts.reduce((v,q)=>({x:v.x+q.x/pts.length,z:v.z+q.z/pts.length}),{x:0,z:0});if(!fuelStations.some(s=>Math.hypot(s.x-center.x,s.z-center.z)<14))fuelStations.push(center);}
+      if(t.amenity==="parking"&&pts.length>3){const minX=Math.min(...pts.map(q=>q.x)),maxX=Math.max(...pts.map(q=>q.x)),minZ=Math.min(...pts.map(q=>q.z)),maxZ=Math.max(...pts.map(q=>q.z)),horizontal=(maxX-minX)>(maxZ-minZ),span=horizontal?maxZ-minZ:maxX-minX;for(let d=-span/2+2.7;d<span/2;d+=2.7){const a=horizontal?{x:(minX+maxX)/2-(maxX-minX)*.42,z:(minZ+maxZ)/2+d}:{x:(minX+maxX)/2+d,z:(minZ+maxZ)/2-(maxZ-minZ)*.42},b=horizontal?{x:(minX+maxX)/2+(maxX-minX)*.42,z:a.z}:{x:a.x,z:(minZ+maxZ)/2+(maxZ-minZ)*.42};if(pointInRing(a.x,a.z,pts)&&pointInRing(b.x,b.z,pts))strip(parkingLines,a,b,.09);}}
+      if(t.waterway){const w=parseFloat(t.width)||(["river","canal"].includes(t.waterway)?7:t.waterway==="stream"?2.2:1.1);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),width=Math.min(24,Math.max(1.1,w));strip(water,a,b,width);if(len>.5&&len<250){const nx=-dz/len*width*.5,nz=dx/len*width*.5,ya=world.heightAt(a.x,a.z)+.17,yb=world.heightAt(b.x,b.z)+.17,depth=(t.waterway==="river"||t.waterway==="canal")?.85:.38,s=waterWalls.p.length/3;waterWalls.p.push(a.x+nx,ya,a.z+nz,a.x+nx,ya-depth,a.z+nz,b.x+nx,yb,b.z+nz,b.x+nx,yb-depth,b.z+nz,a.x-nx,ya,a.z-nz,a.x-nx,ya-depth,a.z-nz,b.x-nx,yb,b.z-nz,b.x-nx,yb-depth,b.z-nz);waterWalls.i.push(s,s+2,s+1,s+2,s+3,s+1,s+4,s+6,s+5,s+6,s+7,s+5);}}}
       if(t.highway&&["footway","path","cycleway","pedestrian","steps","track","service"].includes(t.highway)){const w=parseFloat(t.width)||(t.highway==="cycleway"?2.2:t.highway==="service"?2.8:1.35);for(let i=1;i<pts.length;i++)strip(paths,pts[i-1],pts[i],w);}
       if(t.barrier==="hedge"||t.barrier==="fence"||t.barrier==="wall"){
         for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<1||len>100)continue;const count=Math.ceil(len/(t.barrier==="hedge"?1.8:5)),angle=Math.atan2(-dz,dx);
@@ -458,6 +479,7 @@ function addOsmGeoObjects(group,elements,world,roads=[]) {
         if(onCarriageway && !["crossing","traffic_signals"].includes(t.highway)) continue;
       }
       const y=world.heightAt(p.x,p.z);
+      if(t.amenity==="fuel"&&!fuelStations.some(s=>Math.hypot(s.x-p.x,s.z-p.z)<14))fuelStations.push(p);
       const box=(h,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+h,p.z),new THREE.Quaternion(),new THREE.Vector3(sx,sy,sz));
       if(t.highway==="street_lamp"){lamps.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x,y+2.35,p.z),new THREE.Quaternion(),new THREE.Vector3(.085,4.7,.085)));lampArms.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+.42,y+4.62,p.z),new THREE.Quaternion(),new THREE.Vector3(.9,.065,.065)));lampHeads.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+.84,y+4.55,p.z),new THREE.Quaternion(),new THREE.Vector3(.38,.09,.19)));lampLights.push({x:p.x+.84,y:y+4.48,z:p.z});}
       if(t.highway==="bus_stop"||t.public_transport==="platform"||t.railway==="station"||t.railway==="halt"){busPoles.push(box(.95,.045,1.9,.045));busSigns.push(box(1.92,.34,.52,.09));}
@@ -485,11 +507,14 @@ function addOsmGeoObjects(group,elements,world,roads=[]) {
   const surface=(data,color,roughness=1)=>{if(!data.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(data.p,3));g.setIndex(data.i);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness,side:THREE.DoubleSide}));m.frustumCulled=false;m.receiveShadow=true;group.add(m);};
   const instances=(matrices,color)=>{if(!matrices.length)return;const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color,roughness:.88}),matrices.length);matrices.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;m.castShadow=true;group.add(m);};
   const shapedInstances=(geometry,matrices,color,roughness=.82,metalness=0)=>{if(!matrices.length)return;const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({color,roughness,metalness}),matrices.length);matrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);};
-  surface(paths,0xaaa79c);surface(water,0x427f98,.22);surface(crossings,0xf4f1e7);
+  surface(paths,0xaaa79c);surface(water,0x2d687d,.16);surface(waterWalls,0x294e58,.82);surface(crossings,0xf4f1e7);surface(parkingLines,0xd7d5c9);
+  if(roundaboutIslands.length){const island=new THREE.InstancedMesh(new THREE.CylinderGeometry(.5,.5,1,32),new THREE.MeshStandardMaterial({color:0x557848,roughness:1}),roundaboutIslands.length);roundaboutIslands.forEach((matrix,index)=>island.setMatrixAt(index,matrix));island.instanceMatrix.needsUpdate=true;island.receiveShadow=true;group.add(island);const curbGeometry=new THREE.TorusGeometry(1,.12,8,48),curbs=new THREE.Group();for(const item of roundaboutCurbs){const mesh=new THREE.Mesh(curbGeometry,new THREE.MeshStandardMaterial({color:0xb8b5a9,roughness:.9}));mesh.rotation.x=Math.PI/2;mesh.scale.setScalar(item.radius);mesh.position.set(item.x,item.y+.1,item.z);curbs.add(mesh);}group.add(curbs);}
+  for(const station of fuelStations){const base=world.heightAt(station.x,station.z),canopy=new THREE.Mesh(new THREE.BoxGeometry(11,.34,7),new THREE.MeshStandardMaterial({color:0xe6e5dc,roughness:.55}));canopy.position.set(station.x,base+4.4,station.z);canopy.castShadow=true;group.add(canopy);const trim=new THREE.Mesh(new THREE.BoxGeometry(11,.32,7),new THREE.MeshStandardMaterial({color:0xd43b2f,roughness:.6}));trim.position.set(station.x,base+4.12,station.z);group.add(trim);for(const ox of [-4.6,4.6])for(const oz of [-2.7,2.7]){const col=new THREE.Mesh(new THREE.BoxGeometry(.22,4.1,.22),new THREE.MeshStandardMaterial({color:0xb8b8b2,metalness:.25,roughness:.55}));col.position.set(station.x+ox,base+2.05,station.z+oz);col.castShadow=true;group.add(col);}for(const ox of [-2.5,0,2.5]){const pump=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.72,1.35,.58),new THREE.MeshStandardMaterial({color:0xe8e8e4,roughness:.45}));body.position.y=.9;pump.add(body);const screen=new THREE.Mesh(new THREE.BoxGeometry(.42,.22,.035),new THREE.MeshBasicMaterial({color:0x18343b}));screen.position.set(0,1.2,.3);pump.add(screen);const hose=new THREE.Mesh(new THREE.TorusGeometry(.23,.035,6,16,Math.PI*1.35),new THREE.MeshStandardMaterial({color:0x222729}));hose.position.set(.35,.9,.03);pump.add(hose);pump.position.set(station.x+ox,base,station.z);group.add(pump);}const sign=new THREE.Mesh(new THREE.BoxGeometry(.7,3.8,.22),new THREE.MeshStandardMaterial({color:0xd7d7d1,roughness:.6}));sign.position.set(station.x+7,base+1.9,station.z-4);group.add(sign);const logo=new THREE.Mesh(new THREE.BoxGeometry(.78,.65,.25),new THREE.MeshStandardMaterial({color:0xd33c30,emissive:0x280300}));logo.position.set(station.x+7,base+3.45,station.z-4);group.add(logo);}
   instances(hedges,0x365a34);instances(fences,0x77766c);instances(busPoles,0x777d80);instances(busSigns,0x477b9a);instances(signalHeads,0x303638);instances(signalRed,0xb52c27);instances(signalAmber,0xd18a25);instances(signalGreen,0x388b52);instances(benches,0x72583d);instances(benchBacks,0x72583d);instances(benchLegs,0x343b3c);instances(benchSeatSlats,0x806044);instances(benchBackSlats,0x806044);instances(benchRails,0x343b3c);shapedInstances(new THREE.CylinderGeometry(.38,.42,1,12),hydrants,0xb64c3c,.58);shapedInstances(new THREE.CylinderGeometry(.42,.34,1,12),bins,0x626765,.82);instances(postBoxes,0xb34b3f);shapedInstances(new THREE.CylinderGeometry(.48,.52,1,16),fountains,0x5e8791,.35);instances(bikeRacks,0x555d5e);instances(signals,0x444b4c);
   for(const lamp of lampLights.slice(0,24)){const light=new THREE.PointLight(0xffdca0,0,17,2);light.position.set(lamp.x,lamp.y,lamp.z);light.userData.streetLamp=true;group.add(light);}
 
   for(const e of elements){if(e.type==="way"&&e.tags?.power==="line"&&Array.isArray(e.geometry)){const pts=e.geometry.map(p=>{const v=toLocal([p.lon,p.lat]);return new THREE.Vector3(v.x,world.heightAt(v.x,v.z)+7,v.z);});if(pts.length>1){const g=new THREE.BufferGeometry().setFromPoints(pts),line=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x343b3c}));line.frustumCulled=false;group.add(line);}}}
+  return fuelStations;
 }
 
 function addOsmEntranceDoors(group, elements, buildings, world) {
@@ -910,8 +935,8 @@ function buildScene(features, roads, vegetation, water, streams, trees, sports, 
     }
   }
   addWindowInstances(group, features, world);
-  addTreeInstances(group, trees, world);
-  addOsmGeoObjects(group, osmElements, world, roads);
+  addTreeInstances(group, trees, world, osmElements, vegetation);
+  group.userData.fuelStations = addOsmGeoObjects(group, osmElements, world, roads) || [];
   addOsmEntranceDoors(group, osmElements, features, world);
   makeOsmLandcover(group, osmElements, world);
   addOsmRailways(group, osmElements, world);

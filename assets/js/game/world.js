@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { getSurfaceTexture } from "./materials.js?build=0019";
 
 const groundTexture = getSurfaceTexture("grass");
-groundTexture.repeat.set(24, 24);
+groundTexture.repeat.set(48, 48);
 groundTexture.anisotropy = 16;
 const groundBump = groundTexture.clone();
 groundBump.colorSpace = THREE.NoColorSpace;
@@ -28,8 +28,7 @@ function updateTerrainStatus() {
   const pending = [...chunks.values()].filter(c => c.status === "loading").length;
   const errors = [...chunks.values()].filter(c => c.status === "error").length;
   if (ready) {
-    const ortho = [...chunks.values()].filter(c => c.status === "ready" && c.texture).length;
-    statusNode.textContent = "IGN RGE ALTI · " + ready + " tuiles · BD ORTHO " + ortho + "/" + ready + " chargées";
+    statusNode.textContent = "IGN RGE ALTI · " + ready + " tuiles de relief chargées";
   }
   else if (pending) statusNode.textContent = "Téléchargement du relief IGN… (" + pending + " en cours)";
   else if (errors) statusNode.textContent = lastTerrainMessage + " · " + errors + " erreur(s)";
@@ -188,7 +187,7 @@ async function pumpQueue(scene) {
       state.mesh = makeTerrainMesh(item.tx, item.tz, elevations);
       scene.add(state.mesh);
       state.status = "ready";
-      loadOrthophoto(item.tx, item.tz, state);
+      // Le sol reste un matériau 3D procédural : pas de photo aérienne plaquée sous les bâtiments.
       if (fallback) { scene.remove(fallback); fallback.geometry.dispose(); fallback.material.dispose(); fallback = null; }
       updateTerrainStatus();
     } catch (error) {
@@ -216,7 +215,7 @@ export function createWorld(scene) {
   sun.shadow.camera.left = sun.shadow.camera.bottom = -90;
   sun.shadow.camera.right = sun.shadow.camera.top = 90;
   scene.add(sun);
-  const ambient = new THREE.HemisphereLight(0xd9eaff, 0x536044, 0.7);
+  const ambient = new THREE.HemisphereLight(0xd9eaff, 0x667052, 1.05);
   scene.add(ambient);
 
   function update(position) {

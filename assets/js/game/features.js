@@ -825,6 +825,64 @@ function createBuildingCollisionIndex(features) {
   };
 }
 
+
+function addRoadVehicles(group, roads, world) {
+  const bodies=[],roofs=[],glazing=[],tires=[],lamps=[],bikeRims=[],bikeFrames=[];
+  let cars=0,bikes=0;
+  const matrix=(x,y,z,angle,sx,sy,sz)=>new THREE.Matrix4().compose(
+    new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle),
+    new THREE.Vector3(sx,sy,sz));
+  for(let r=0;r<roads.length;r++){
+    const properties=roads[r].properties||{},width=roadWidth(properties);
+    if(width<3.2)continue;
+    for(const line of linesOf(roads[r].geometry)){
+      let carDistance=35+(r%6)*9,bikeDistance=60+(r%8)*11;
+      for(let i=1;i<line.length;i++){
+        const a=toLocal(line[i-1]),b=toLocal(line[i]),dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+        if(len<5||len>180)continue;
+        const tx=dx/len,tz=dz/len,nx=-tz,nz=tx,angle=Math.atan2(-tz,tx);
+        carDistance+=len;bikeDistance+=len;
+        if(carDistance>105&&cars<30){
+          carDistance=0;
+          const t=.25+((r*17+i*11)%50)/100,side=(r+i)%2?1:-1;
+          const x=a.x+dx*t+nx*side*.75,z=a.z+dz*t+nz*side*.75,y=world.heightAt(x,z)+.78;
+          bodies.push(matrix(x,y,z,angle,4.1,1.48,1.34));
+          roofs.push(matrix(x,y+.83,z,angle,2.2,.82,1.17));
+          glazing.push(matrix(x,y+.86,z,angle,1.85,.58,1.19));
+          for(const s of [-1,1])for(const e of [-1,1])tires.push(matrix(x+tx*e*1.28+nz*s*.68,y-.39,z+tz*e*1.28-nx*s*.68,angle,.68,.55,.19));
+          for(const s of [-1,1]){
+            lamps.push(matrix(x+tx*1.99+nz*s*.43,y,z+tz*1.99-nx*s*.43,angle,.12,.16,.22));
+            lamps.push(matrix(x-tx*1.99+nz*s*.43,y,z-tz*1.99-nx*s*.43,angle,.12,.16,.22));
+          }
+          cars++;
+        }
+        if(bikeDistance>155&&bikes<12){
+          bikeDistance=0;
+          const t=.7,side=r%2?1:-1,x=a.x+dx*t+nx*side*(width*.5+1),z=a.z+dz*t+nz*side*(width*.5+1),y=world.heightAt(x,z)+.85;
+          const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle);
+          for(const along of [-.52,.52])bikeRims.push(new THREE.Matrix4().compose(new THREE.Vector3(x+tx*along,y-.48,z+tz*along),q,new THREE.Vector3(.34,.34,.075)));
+          const tube=(p1,p2)=>{
+            const start=new THREE.Vector3(x+tx*p1[0]+nx*p1[1],y+p1[2],z+tz*p1[0]+nz*p1[1]);
+            const end=new THREE.Vector3(x+tx*p2[0]+nx*p2[1],y+p2[2],z+tz*p2[0]+nz*p2[1]);
+            const d=end.clone().sub(start);
+            bikeFrames.push(new THREE.Matrix4().compose(start.clone().add(end).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()),new THREE.Vector3(.035,d.length(),.035)));
+          };
+          tube([-.52,0,-.48],[0,0,-.48]);tube([0,0,-.48],[.52,0,-.48]);tube([-.52,0,-.48],[-.12,0,.05]);tube([-.12,0,.05],[0,0,-.48]);tube([-.12,0,.05],[.45,0,.13]);tube([.45,0,.13],[.52,0,-.48]);
+          bikes++;
+        }
+      }
+    }
+  }
+  const add=(geometry,material,items)=>{if(!items.length)return;const mesh=new THREE.InstancedMesh(geometry,material,items.length);items.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);};
+  add(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x344c58,metalness:.48,roughness:.38}),bodies);
+  add(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x26343b,metalness:.35,roughness:.32}),roofs);
+  add(new THREE.BoxGeometry(1,1,1),new THREE.MeshPhysicalMaterial({color:0x78949d,metalness:.18,roughness:.2,transparent:true,opacity:.72}),glazing);
+  add(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x171b1d,roughness:.9}),tires);
+  add(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xe7d9a8,emissive:0xffbd55,emissiveIntensity:.2}),lamps);
+  add(new THREE.TorusGeometry(.34,.04,7,14),new THREE.MeshStandardMaterial({color:0x24292a,metalness:.5}),bikeRims);
+  add(new THREE.CylinderGeometry(.035,.035,1,7),new THREE.MeshStandardMaterial({color:0xb8c0bd,metalness:.75,roughness:.32}),bikeFrames);
+}
+
 function buildScene(features, roads, vegetation, water, streams, trees, sports, parks, osmElements, world) {
   const group = new THREE.Group(), byMaterial = new Map();
   for (const feature of features) {
@@ -849,6 +907,7 @@ function buildScene(features, roads, vegetation, water, streams, trees, sports, 
   addWindowInstances(group, features, world);
   addTreeInstances(group, trees, world);
   addOsmGeoObjects(group, osmElements, world, roads);
+  addRoadVehicles(group, roads, world);
   addOsmEntranceDoors(group, osmElements, features, world);
   makeOsmLandcover(group, osmElements, world);
   addOsmRailways(group, osmElements, world);

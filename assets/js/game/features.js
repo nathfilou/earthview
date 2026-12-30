@@ -1054,6 +1054,10 @@ export function createRealFeatures(scene, world) {
 
   return {
     update,
+    updateTraffic(delta) { if(root?.userData.updateTraffic) root.userData.updateTraffic(delta); },
+    isNearFuelStation(position, radius = 22) {
+      return Boolean(root?.userData.fuelStations?.some(station => Math.hypot(station.x-position.x, station.z-position.z) <= radius));
+    },
     collides(x, z) { return buildingCollision(x, z); },
     updateStreetLights(daylight) { if(root) root.traverse(object=>{if(object.isPointLight&&object.userData.streetLamp)object.intensity=(1-daylight)*1.9;}); },
     dispose() {
